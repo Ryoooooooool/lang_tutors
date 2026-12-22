@@ -139,7 +139,7 @@
 <div id="chat-box">
   <div class="msg model">갤럭시버즈를 연결한 뒤 위 [🔄 마이크 갱신]을 눌러 블루투스 마이크를 선택하세요.
 
-• 한/영 전환 없이 한국어·영어 섞어 말해도 바로 알아듣습니다.
+• 한/영 전환 없이 말하면 내가 말한 문장이 자동으로 화면에 표시됩니다.
 • 말이 끝나고 1.8초 뒤 자동 전송됩니다. (시끄러운 곳에서는 버튼을 한 번 더 눌러 즉시 전송)</div>
 </div>
 
@@ -189,7 +189,7 @@
 3. 종료 및 일괄 교정: 사용자가 "마무리하자", "공부 끝", "정리해줘" 등으로 종료를 요청하면, 영어 대화를 끝내고 한국어로 전체 피드백 리포트를 작성해 주세요.
    - [대화 총평]: 전반적인 흐름, 좋았던 표현이나 강점을 2~3줄로 짧게 격려
    - [문장별 교정]: 대화 중 나왔던 어색하거나 틀린 문장을 모두(또는 핵심 5~7개) 뽑아 아래 형식으로 정리
-     * 내가 말한 문장: (사용자가 음성으로 말한 내용)
+     * 내가 말한 문장: (사용자 원문)
      * 자연스러운 표현: (원어민식 교정 문장)
      * 설명: (왜 바꾸면 좋은지 핵심만 간결하게)
    - [오늘의 핵심 표현]: 복습해 두면 좋은 핵심 표현이나 단어 3~5개 요약
@@ -197,7 +197,8 @@
 [규칙]
 - 대화 중에는 절대 흐름을 끊고 교정하지 마세요. 사용자가 영어로 말하다가 막혀서 한국어를 섞어 쓰더라도, 대화 중에는 문맥을 자연스럽게 이어받아 영어로만 답하고, 해당 한국어 표현의 적절한 영어 번역은 마무리 교정 때 정리해 주세요.
 - 한 번에 너무 길게 말하지 말고, 실제 회화처럼 2~4문장 내외로 티키타카가 이어지게 하세요.
-- 사용자가 대화 도중 먼저 "방금 말한 거 맞아?"처럼 직접 물어볼 때만 예외적으로 짧게 답하고 바로 영어로 돌아가세요.`;
+- 사용자가 대화 도중 먼저 "방금 말한 거 맞아?"처럼 직접 물어볼 때만 예외적으로 짧게 답하고 바로 영어로 돌아가세요.
+- 오디오 입력이 들어와 [USER]와 [REPLY] 형식을 요청받으면, [USER] 뒤에는 사용자가 실제로 말한 내용을 교정하지 말고 그대로 받아적고, [REPLY] 뒤에 튜터의 답변을 작성하세요.`;
 
   let chatHistory = [];
   let ttsEnabled = true;
@@ -206,7 +207,6 @@
   let wakeLock = null;
   let lastPocketTap = 0;
 
-  // 오디오 녹음 및 무음 감지 변수
   let mediaRecorder = null;
   let audioStream = null;
   let audioContext = null;
@@ -216,7 +216,6 @@
   let recordStartTime = 0;
   let cancelCurrentRecord = false;
 
-  // 모델 설정 불러오기
   const modelSelect = document.getElementById("model-select");
   const savedModel = localStorage.getItem("gemini_model");
   if (savedModel === "gemini-3.5-flash-lite" || savedModel === "gemini-3.8-flash") {
@@ -227,7 +226,6 @@
   }
   function changeModel() { localStorage.setItem("gemini_model", modelSelect.value); }
 
-  // 마이크 목록 불러오기
   const micSelect = document.getElementById("mic-select");
   function changeMic() { localStorage.setItem("gemini_mic_id", micSelect.value); }
 
@@ -298,7 +296,6 @@
     try {
       audioStream = await navigator.mediaDevices.getUserMedia(constraints);
     } catch (err) {
-      // 선택된 블루투스 기기가 끊겼을 경우 기본 마이크로 폴백
       try {
         audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (e2) {
@@ -337,7 +334,6 @@
 
     mediaRecorder.start();
 
-    // 무음 감지 (VAD): 말 시작 후 1.8초 침묵이면 자동 전송, 7초간 말 없으면 취소
     try {
       audioContext = new (window.AudioContext || window.webkitAudioContext)();
       const source = audioContext.createMediaStreamSource(audioStream);
@@ -373,11 +369,9 @@
         } else {
           if (hasSpoken) {
             if (!silenceStart) silenceStart = now;
-            if (now - silenceStart > 1800) {
-              stopRecording(false);
-            }
+            if (now - silenceStart > 1800) stopRecording(false);
           } else if (now - startTime > 7000) {
-            stopRecording(true); // 7초 동안 아무 말도 없으면 취소
+            stopRecording(true);
           }
         }
       }, 100);
@@ -391,11 +385,8 @@
   }
 
   function toggleRecording() {
-    if (isRecording) {
-      stopRecording(false); // 수동으로 탭하면 즉시 전송
-    } else {
-      startRecording();
-    }
+    if (isRecording) stopRecording(false);
+    else startRecording();
   }
 
   function blobToBase64(blob) {
@@ -446,7 +437,6 @@
     window.speechSynthesis.speak(utter);
   }
 
-  // 주머니 모드
   async function requestWakeLock() {
     if ("wakeLock" in navigator) {
       try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {}
@@ -497,6 +487,7 @@
 
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
+    return div;
   }
 
   function handleTextSend() {
@@ -508,7 +499,7 @@
   }
 
   async function sendTextMessage(text) {
-    await callGemini({ role: "user", parts: [{ text }] }, text);
+    await callGemini({ role: "user", parts: [{ text }] }, text, false);
   }
 
   async function sendAudioMessage(blob, mimeType, durationSec) {
@@ -517,13 +508,13 @@
       role: "user",
       parts: [
         { inline_data: { mime_type: mimeType, data: base64 } },
-        { text: "(사용자가 음성으로 말했습니다. 내용을 자연스럽게 이해하고 대화 흐름 규칙에 따라 응답해 주세요.)" }
+        { text: "사용자가 음성으로 말했습니다. 반드시 아래 두 태그 형식으로만 응답하세요.\n[USER] 사용자가 실제로 말한 정확한 원문 (틀린 문법도 수정하지 말고 그대로 받아쓰기)\n[REPLY] 튜터의 답변" }
       ]
     };
-    await callGemini(userContent, `🎤 음성 메시지 (${durationSec}초)`);
+    await callGemini(userContent, `🎤 음성 받아적는 중... (${durationSec}초)`, true);
   }
 
-  async function callGemini(userContent, displayLabel) {
+  async function callGemini(userContent, displayLabel, isAudio = false) {
     const apiKey = localStorage.getItem("gemini_api_key");
     const model = modelSelect.value;
     if (!apiKey) {
@@ -532,7 +523,7 @@
     }
 
     stopSpeaking();
-    appendMessage("user", displayLabel);
+    const userBubble = appendMessage("user", displayLabel);
     chatHistory.push(userContent);
     updatePocketStatus("⏳ 답변 생성 중...");
 
@@ -563,7 +554,22 @@
         return appendMessage("model", `오류 발생: ${data.error?.message || res.statusText}`);
       }
 
-      const reply = data.candidates[0].content.parts[0].text;
+      const rawReply = data.candidates[0].content.parts[0].text;
+      let reply = rawReply;
+
+      if (isAudio) {
+        const match = rawReply.match(/\[USER\]\s*([\s\S]*?)\s*\[REPLY\]\s*([\s\S]*)/i);
+        if (match) {
+          const transcript = match[1].trim();
+          reply = match[2].trim();
+          userBubble.textContent = transcript;
+          // 무거운 오디오 데이터를 텍스트 기록으로 치환 (토큰·속도 절약)
+          chatHistory[chatHistory.length - 1] = { role: "user", parts: [{ text: transcript }] };
+        } else {
+          userBubble.textContent = displayLabel.replace("받아적는 중...", "전송 완료");
+        }
+      }
+
       chatHistory.push({ role: "model", parts: [{ text: reply }] });
       appendMessage("model", reply);
 
