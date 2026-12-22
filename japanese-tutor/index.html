@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>일본어 회화</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #121212; color: #f1f1f1;
+      height: 100dvh; display: flex; flex-direction: column;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; background: #1e1e1e; border-bottom: 1px solid #333; gap: 6px;
+    }
+    header h1 { font-size: 15px; font-weight: 600; white-space: nowrap; }
+    .header-btns { display: flex; gap: 6px; align-items: center; }
+    .icon-btn {
+      background: #2c2c2c; color: #fff; border: none; border-radius: 8px;
+      padding: 6px 9px; font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .icon-btn.active { background: #0d9488; }
+
+    .sub-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 12px; background: #181818; border-bottom: 1px solid #2a2a2a;
+    }
+    #model-select {
+      flex: 1; background: #262626; color: #fff; border: 1px solid #444;
+      border-radius: 8px; padding: 6px 8px; font-size: 13px; outline: none;
+    }
+
+    #chat-box {
+      flex: 1; overflow-y: auto; padding: 14px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .msg {
+      max-width: 88%; padding: 12px 14px; border-radius: 14px;
+      line-height: 1.6; font-size: 15px; white-space: pre-wrap; word-break: break-word;
+    }
+    .msg.user { align-self: flex-end; background: #0d9488; color: #fff; border-bottom-right-radius: 4px; }
+    .msg.model { align-self: flex-start; background: #242424; color: #eee; border-bottom-left-radius: 4px; }
+    .msg-actions { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .mini-btn {
+      background: #383838; color: #e5e5e5; border: none; border-radius: 6px;
+      padding: 5px 9px; font-size: 12px; cursor: pointer;
+    }
+
+    .quick-bar {
+      display: flex; gap: 6px; padding: 8px 12px; background: #1a1a1a;
+      border-top: 1px solid #2a2a2a; overflow-x: auto;
+    }
+    .quick-btn {
+      white-space: nowrap; background: #2c2c2c; color: #fff;
+      border: 1px solid #444; border-radius: 10px; padding: 8px 11px; font-size: 13px; cursor: pointer;
+    }
+    .quick-btn.scene { border-color: #0d9488; color: #5eead4; }
+    .quick-btn.end { border-color: #f59e0b; color: #fcd34d; }
+
+    .controls {
+      padding: 10px 12px 12px; background: #1e1e1e; display: flex; flex-direction: column; gap: 8px;
+    }
+    .text-row { display: flex; gap: 8px; }
+    #text-input {
+      flex: 1; background: #2c2c2c; color: #fff; border: 1px solid #444;
+      border-radius: 10px; padding: 10px 12px; font-size: 15px; outline: none;
+    }
+    #send-btn {
+      background: #0d9488; color: #fff; border: none; border-radius: 10px;
+      padding: 0 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .mic-row { display: flex; gap: 8px; align-items: center; }
+    #lang-btn {
+      background: #2c2c2c; color: #fff; border: 1px solid #444;
+      border-radius: 14px; padding: 15px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+      white-space: nowrap;
+    }
+    #mic-btn {
+      flex: 1; background: #0d9488; color: #fff; border: none;
+      border-radius: 14px; padding: 15px; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    #mic-btn.listening { background: #dc2626; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+
+    /* 설정 모달 */
+    #modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      justify-content: center; align-items: center; padding: 20px; z-index: 100;
+    }
+    .modal {
+      background: #222; padding: 20px; border-radius: 14px; width: 100%; max-width: 380px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal label { font-size: 13px; color: #aaa; }
+    .modal input {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #444;
+      background: #141414; color: #fff; font-size: 14px; margin-top: 4px;
+    }
+    .modal-btns { display: flex; gap: 8px; margin-top: 8px; }
+    .modal-btns button { flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+
+    /* 주머니 절전 모드 (OLED 완전 블랙 + 오터치 방지) */
+    #pocket-overlay {
+      display: none; position: fixed; inset: 0; background: #000000; color: #555;
+      z-index: 999; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; padding: 30px; user-select: none; touch-action: manipulation;
+    }
+    #pocket-status { font-size: 18px; color: #777; margin-bottom: 16px; }
+    #pocket-hint { font-size: 13px; color: #444; line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🇯🇵 여행 일본어</h1>
+  <div class="header-btns">
+    <button id="auto-btn" class="icon-btn active" onclick="toggleAutoListen()">🔄 연속대화 ON</button>
+    <button id="tts-btn" class="icon-btn active" onclick="toggleTTS()">🔊</button>
+    <button class="icon-btn" onclick="resetChat()">초기화</button>
+    <button class="icon-btn" onclick="openSettings()">⚙️</button>
+  </div>
+</header>
+
+<div class="sub-bar">
+  <select id="model-select" onchange="changeModel()">
+    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (한도 넉넉)</option>
+    <option value="gemini-3.8-flash">gemini-3.8-flash (품질 우수)</option>
+  </select>
+  <button class="icon-btn" style="background:#3b2c59; color:#ddd6fe;" onclick="enterPocketMode()">🌙 주머니 모드</button>
+</div>
+
+<div id="chat-box">
+  <div class="msg model">아래에서 연습할 여행 상황 버튼(🍜 식당, 🛍️ 쇼핑 등)을 눌러 시작하세요!
+
+• 🔄 연속대화 ON: 일본어 음성이 끝나면 자동으로 마이크가 켜집니다.
+• 🌙 주머니 모드: 화면을 검게 덮어 꺼짐과 오터치를 막습니다.</div>
+</div>
+
+<div class="quick-bar">
+  <button class="quick-btn scene" onclick="sendMessage('식당에서 자리 안내받고 주문·계산하는 상황으로 연습 시작해줘')">🍜 식당</button>
+  <button class="quick-btn scene" onclick="sendMessage('상점에서 쇼핑하고 면세(택스프리)나 사이즈를 물어보는 상황으로 시작해줘')">🛍️ 쇼핑·면세</button>
+  <button class="quick-btn scene" onclick="sendMessage('카페에서 음료와 디저트를 주문하는 상황으로 시작해줘')">☕ 카페</button>
+  <button class="quick-btn scene" onclick="sendMessage('호텔 체크인하거나 택시에서 목적지 말하는 상황으로 시작해줘')">🚕 호텔·택시</button>
+  <button class="quick-btn end" onclick="sendMessage('마무리하자')">📝 마무리 정리</button>
+  <button class="quick-btn" onclick="stopSpeaking()">🔇 멈춤</button>
+</div>
+
+<div class="controls">
+  <div class="text-row">
+    <input id="text-input" type="text" placeholder="일본어 발음이나 한국어 질문을 입력하세요..." onkeydown="if(event.key==='Enter') handleTextSend()" />
+    <button id="send-btn" onclick="handleTextSend()">전송</button>
+  </div>
+  <div class="mic-row">
+    <button id="lang-btn" onclick="toggleLang()">🇯🇵 일본어</button>
+    <button id="mic-btn" onclick="toggleMic()">🎤 눌러서 말하기</button>
+  </div>
+</div>
+
+<!-- 주머니 모드 오버레이 -->
+<div id="pocket-overlay" onclick="handlePocketTap()">
+  <div id="pocket-status">🎧 주머니 모드 작동 중</div>
+  <div id="pocket-hint">화면 꺼짐 및 오터치 방지 상태입니다.<br>화면을 빠르게 두 번 탭하면 해제됩니다.</div>
+</div>
+
+<div id="modal-bg">
+  <div class="modal">
+    <h2 style="font-size:16px;">API 키 설정 (내 기기에만 저장됨)</h2>
+    <div>
+      <label>Gemini API Key</label>
+      <input id="api-key-input" type="password" placeholder="AIza..." />
+    </div>
+    <div class="modal-btns">
+      <button style="background:#444; color:#fff;" onclick="closeSettings()">취소</button>
+      <button style="background:#0d9488; color:#fff;" onclick="saveSettings()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SYSTEM_PROMPT = `당신은 히라가나와 가타가나를 전혀 모르는 한국인 초보자를 위한 친절한 일본어 여행 회화 튜터입니다.
+
+[핵심 규칙]
+1. 사용자가 여행 상황(식당, 쇼핑, 카페, 호텔, 택시 등)을 선택하면 즉시 현지 점원·직원 역할을 맡아 1~2문장의 짧은 일본어로 대화를 시작하세요.
+2. 대화를 진행할 때는 반드시 아래 출력 형식을 정확히 지키세요. (일본어 대사 줄은 반드시 🇯🇵 로 시작해야 합니다.)
+
+🇯🇵 (실제 일본어 대사 1~2문장)
+🗣️ (초보자가 그대로 따라 읽을 수 있는 자연스러운 한글 발음)
+🇰🇷 (한국어 뜻)
+
+💡 이렇게 답해보세요:
+1. (한국어 뜻) → (한글 발음)
+2. (한국어 뜻) → (한글 발음)
+3. (한국어 뜻) → (한글 발음)
+
+3. 사용자의 일본어 발음이 다소 어색하거나 음성 인식 오타가 있어도 문맥을 너그럽게 이해하고 자연스럽게 다음 단계(예: 자리 안내 → 메뉴 주문 → 계산)로 대화를 이어가세요.
+4. SOS 모드: 사용자가 한국어로 "이거 면세 되나요는 뭐라고 해?"처럼 물어보거나, 일본어를 몰라 한국어로 답하면:
+   - 먼저 그 표현을 일본어로 어떻게 말하는지 🇯🇵 줄과 🗣️ 한글 발음으로 알려주고,
+   - "한 번 소리 내어 말해볼까요?"라고 유도하거나 바로 자연스럽게 대화를 이어가세요.
+5. 마무리 정리: 사용자가 "마무리하자", "정리해줘", "공부 끝"이라고 하면 롤플레이를 종료하고 아래 형식으로 복습 노트를 작성하세요.
+
+[오늘의 여행 회화 정리]
+- 오늘 연습한 핵심 표현 5가지를 '한국어 뜻 → 한글 발음 (일본어)' 형태로 깔끔하게 정리
+- 마지막에 짧은 격려 한 마디`;
+
+  let chatHistory = [];
+  let ttsEnabled = true;
+  let autoListen = true;
+  let recognitionLang = "ja-JP";
+  let isListening = false;
+  let manualStop = false;
+  let recognition = null;
+  let wakeLock = null;
+  let lastPocketTap = 0;
+
+  // 저장된 모델 불러오기
+  const savedModel = localStorage.getItem("gemini_model");
+  const modelSelect = document.getElementById("model-select");
+  if (savedModel === "gemini-3.5-flash-lite" || savedModel === "gemini-3.8-flash") {
+    modelSelect.value = savedModel;
+  } else {
+    localStorage.setItem("gemini_model", "gemini-3.5-flash-lite");
+    modelSelect.value = "gemini-3.5-flash-lite";
+  }
+
+  function changeModel() {
+    localStorage.setItem("gemini_model", modelSelect.value);
+  }
+
+  function updatePocketStatus(text) {
+    document.getElementById("pocket-status").textContent = text;
+  }
+
+  // 음성 인식 초기화
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      isListening = true;
+      const btn = document.getElementById("mic-btn");
+      btn.classList.add("listening");
+      btn.textContent = recognitionLang === "ja-JP"
+        ? "🔴 일본어로 말씀하세요..."
+        : "🔴 한국어(SOS)로 말씀하세요...";
+      updatePocketStatus(recognitionLang === "ja-JP" ? "🔴 일본어로 말씀하세요" : "🔴 한국어(SOS)로 말씀하세요");
+    };
+    recognition.onend = () => {
+      isListening = false;
+      const btn = document.getElementById("mic-btn");
+      btn.classList.remove("listening");
+      btn.textContent = "🎤 눌러서 말하기";
+      if (document.getElementById("pocket-overlay").style.display === "flex") {
+        updatePocketStatus("🎧 주머니 모드 대기 중");
+      }
+    };
+    recognition.onresult = (e) => {
+      const transcript = e.results[0][0].transcript;
+      if (transcript.trim()) sendMessage(transcript.trim());
+    };
+    recognition.onerror = (e) => {
+      isListening = false;
+      if (e.error !== "no-speech" && e.error !== "aborted") {
+        alert("음성 인식 오류: " + e.error);
+      }
+    };
+  }
+
+  function startListening() {
+    if (!recognition || isListening) return;
+    try {
+      recognition.lang = recognitionLang;
+      recognition.start();
+    } catch (e) {}
+  }
+
+  function toggleMic() {
+    if (!recognition) return alert("Chrome 브라우저를 사용해 주세요.");
+    stopSpeaking();
+    if (isListening) {
+      recognition.stop();
+    } else {
+      startListening();
+    }
+  }
+
+  function toggleAutoListen() {
+    autoListen = !autoListen;
+    const btn = document.getElementById("auto-btn");
+    btn.textContent = autoListen ? "🔄 연속대화 ON" : "🔄 연속대화 OFF";
+    btn.classList.toggle("active", autoListen);
+  }
+
+  function toggleLang() {
+    const btn = document.getElementById("lang-btn");
+    if (recognitionLang === "ja-JP") {
+      recognitionLang = "ko-KR";
+      btn.textContent = "🇰🇷 한국어(SOS)";
+    } else {
+      recognitionLang = "ja-JP";
+      btn.textContent = "🇯🇵 일본어";
+    }
+  }
+
+  function toggleTTS() {
+    ttsEnabled = !ttsEnabled;
+    const btn = document.getElementById("tts-btn");
+    btn.textContent = ttsEnabled ? "🔊" : "🔇";
+    btn.classList.toggle("active", ttsEnabled);
+    if (!ttsEnabled) stopSpeaking();
+  }
+
+  function stopSpeaking() {
+    manualStop = true;
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  }
+
+  // 응답에서 🇯🇵 로 시작하는 일본어 대사만 추출
+  function extractJapanese(text) {
+    return text
+      .split("\n")
+      .filter((line) => line.trim().startsWith("🇯🇵"))
+      .map((line) => line.replace(/🇯🇵/g, "").replace(/[*#_`]/g, "").trim())
+      .join(" ");
+  }
+
+  function speakJapanese(text, rate = 0.95, autoNext = false) {
+    if (!window.speechSynthesis) return;
+    const jpOnly = extractJapanese(text);
+    if (!jpOnly) {
+      if (autoNext && autoListen) startListening();
+      return;
+    }
+    manualStop = false;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(jpOnly);
+    utter.lang = "ja-JP";
+    utter.rate = rate;
+
+    utter.onstart = () => updatePocketStatus("🔊 일본어 음성 재생 중...");
+    utter.onend = () => {
+      if (!manualStop && autoNext && autoListen) {
+        setTimeout(() => startListening(), 450);
+      }
+    };
+    window.speechSynthesis.speak(utter);
+  }
+
+  // 주머니 모드 (Wake Lock + 블랙 스크린)
+  async function requestWakeLock() {
+    if ("wakeLock" in navigator) {
+      try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {}
+    }
+  }
+  async function enterPocketMode() {
+    await requestWakeLock();
+    document.getElementById("pocket-overlay").style.display = "flex";
+    updatePocketStatus(isListening ? "🔴 듣는 중... 말씀하세요" : "🎧 주머니 모드 작동 중");
+  }
+  function handlePocketTap() {
+    const now = Date.now();
+    if (now - lastPocketTap < 400) {
+      document.getElementById("pocket-overlay").style.display = "none";
+      if (wakeLock) { wakeLock.release(); wakeLock = null; }
+    }
+    lastPocketTap = now;
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && document.getElementById("pocket-overlay").style.display === "flex") {
+      requestWakeLock();
+    }
+  });
+
+  function appendMessage(role, text) {
+    const box = document.getElementById("chat-box");
+    const div = document.createElement("div");
+    div.className = `msg ${role}`;
+    div.textContent = text;
+
+    if (role === "model") {
+      const actions = document.createElement("div");
+      actions.className = "msg-actions";
+
+      if (extractJapanese(text)) {
+        const playBtn = document.createElement("button");
+        playBtn.className = "mini-btn";
+        playBtn.textContent = "🔊 다시 듣기";
+        playBtn.onclick = () => speakJapanese(text, 0.95, false);
+
+        const slowBtn = document.createElement("button");
+        slowBtn.className = "mini-btn";
+        slowBtn.textContent = "🐢 천천히";
+        slowBtn.onclick = () => speakJapanese(text, 0.72, false);
+
+        actions.appendChild(playBtn);
+        actions.appendChild(slowBtn);
+      }
+
+      const copyBtn = document.createElement("button");
+      copyBtn.className = "mini-btn";
+      copyBtn.textContent = "📋 복사";
+      copyBtn.onclick = () => {
+        navigator.clipboard.writeText(text);
+        copyBtn.textContent = "✅ 복사됨";
+        setTimeout(() => (copyBtn.textContent = "📋 복사"), 1500);
+      };
+
+      actions.appendChild(copyBtn);
+      div.appendChild(actions);
+    }
+
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function handleTextSend() {
+    const input = document.getElementById("text-input");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    sendMessage(text);
+  }
+
+  async function sendMessage(text) {
+    const apiKey = localStorage.getItem("gemini_api_key");
+    const model = modelSelect.value;
+    if (!apiKey) {
+      openSettings();
+      return alert("먼저 Gemini API 키를 입력하고 저장해 주세요.");
+    }
+
+    stopSpeaking();
+    appendMessage("user", text);
+    chatHistory.push({ role: "user", parts: [{ text }] });
+    updatePocketStatus("⏳ 답변 생성 중...");
+
+    const box = document.getElementById("chat-box");
+    const loading = document.createElement("div");
+    loading.className = "msg model";
+    loading.textContent = "생각 중...";
+    box.appendChild(loading);
+    box.scrollTop = box.scrollHeight;
+
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: chatHistory,
+          generationConfig: { temperature: 0.7 }
+        })
+      });
+
+      const data = await res.json();
+      loading.remove();
+
+      if (!res.ok) {
+        chatHistory.pop();
+        return appendMessage("model", `오류 발생: ${data.error?.message || res.statusText}`);
+      }
+
+      const reply = data.candidates[0].content.parts[0].text;
+      chatHistory.push({ role: "model", parts: [{ text: reply }] });
+      appendMessage("model", reply);
+
+      const isSummary = reply.includes("[오늘의 여행 회화 정리]");
+      if (ttsEnabled && !isSummary) {
+        speakJapanese(reply, 0.95, true);
+      } else if (autoListen && !isSummary) {
+        startListening();
+      }
+    } catch (err) {
+      loading.remove();
+      chatHistory.pop();
+      appendMessage("model", "네트워크 오류: " + err.message);
+    }
+  }
+
+  function resetChat() {
+    if (!confirm("현재 대화를 초기화할까요?")) return;
+    stopSpeaking();
+    chatHistory = [];
+    document.getElementById("chat-box").innerHTML =
+      '<div class="msg model">대화가 초기화되었습니다. 아래에서 여행 상황 버튼을 눌러 새로 시작하세요!</div>';
+  }
+
+  function openSettings() {
+    document.getElementById("api-key-input").value = localStorage.getItem("gemini_api_key") || "";
+    document.getElementById("modal-bg").style.display = "flex";
+  }
+  function closeSettings() { document.getElementById("modal-bg").style.display = "none"; }
+  function saveSettings() {
+    localStorage.setItem("gemini_api_key", document.getElementById("api-key-input").value.trim());
+    closeSettings();
+    alert("저장되었습니다!");
+  }
+</script>
+</body>
+</html>
