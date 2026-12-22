@@ -18,20 +18,21 @@
       padding: 10px 12px; background: #1e1e1e; border-bottom: 1px solid #333; gap: 6px;
     }
     header h1 { font-size: 15px; font-weight: 600; white-space: nowrap; }
-    .header-btns { display: flex; gap: 6px; align-items: center; }
+    .header-btns { display: flex; gap: 5px; align-items: center; }
     .icon-btn {
       background: #2c2c2c; color: #fff; border: none; border-radius: 8px;
-      padding: 6px 9px; font-size: 12px; cursor: pointer; white-space: nowrap;
+      padding: 6px 8px; font-size: 12px; cursor: pointer; white-space: nowrap;
     }
     .icon-btn.active { background: #2563eb; }
 
     .sub-bar {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      display: flex; flex-direction: column; gap: 6px;
       padding: 8px 12px; background: #181818; border-bottom: 1px solid #2a2a2a;
     }
-    #model-select {
+    .sub-row { display: flex; gap: 6px; align-items: center; }
+    select {
       flex: 1; background: #262626; color: #fff; border: 1px solid #444;
-      border-radius: 8px; padding: 6px 8px; font-size: 13px; outline: none;
+      border-radius: 8px; padding: 6px 8px; font-size: 12.5px; outline: none; min-width: 0;
     }
 
     #chat-box {
@@ -60,7 +61,6 @@
     }
     .quick-btn.start { border-color: #2563eb; color: #93c5fd; }
     .quick-btn.end { border-color: #10b981; color: #6ee7b7; }
-    .quick-btn.pocket { border-color: #8b5cf6; color: #c4b5fd; }
 
     .controls {
       padding: 10px 12px 12px; background: #1e1e1e; display: flex; flex-direction: column; gap: 8px;
@@ -75,18 +75,14 @@
       padding: 0 16px; font-size: 14px; font-weight: 600; cursor: pointer;
     }
     .mic-row { display: flex; gap: 8px; align-items: center; }
-    #lang-btn {
-      background: #2c2c2c; color: #fff; border: 1px solid #444;
-      border-radius: 14px; padding: 15px 12px; font-size: 14px; font-weight: 600; cursor: pointer;
-    }
     #mic-btn {
       flex: 1; background: #2563eb; color: #fff; border: none;
-      border-radius: 14px; padding: 15px; font-size: 16px; font-weight: 700; cursor: pointer;
+      border-radius: 14px; padding: 16px; font-size: 16px; font-weight: 700; cursor: pointer;
     }
-    #mic-btn.listening { background: #dc2626; animation: pulse 1.2s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+    #mic-btn.recording { background: #dc2626; animation: pulse 1.2s infinite; }
+    #mic-btn.speaking { background: #16a34a; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
 
-    /* 설정 모달 */
     #modal-bg {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       justify-content: center; align-items: center; padding: 20px; z-index: 100;
@@ -103,7 +99,6 @@
     .modal-btns { display: flex; gap: 8px; margin-top: 8px; }
     .modal-btns button { flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
 
-    /* 주머니 절전 모드 (OLED 완전 블랙 + 오터치 방지) */
     #pocket-overlay {
       display: none; position: fixed; inset: 0; background: #000000; color: #555;
       z-index: 999; flex-direction: column; justify-content: center; align-items: center;
@@ -118,7 +113,7 @@
 <header>
   <h1>🎧 AI 영어 회화</h1>
   <div class="header-btns">
-    <button id="auto-btn" class="icon-btn active" onclick="toggleAutoListen()">🔄 연속대화 ON</button>
+    <button id="auto-btn" class="icon-btn active" onclick="toggleAutoListen()">🔄 연속 ON</button>
     <button id="tts-btn" class="icon-btn active" onclick="toggleTTS()">🔊</button>
     <button class="icon-btn" onclick="resetChat()">초기화</button>
     <button class="icon-btn" onclick="openSettings()">⚙️</button>
@@ -126,23 +121,31 @@
 </header>
 
 <div class="sub-bar">
-  <select id="model-select" onchange="changeModel()">
-    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (한도 넉넉)</option>
-    <option value="gemini-3.8-flash">gemini-3.8-flash (품질 우수)</option>
-  </select>
-  <button class="icon-btn" style="background:#3b2c59; color:#ddd6fe;" onclick="enterPocketMode()">🌙 주머니 모드</button>
+  <div class="sub-row">
+    <select id="model-select" onchange="changeModel()">
+      <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (한도 넉넉)</option>
+      <option value="gemini-3.8-flash">gemini-3.8-flash (품질 우수)</option>
+    </select>
+    <button class="icon-btn" style="background:#3b2c59; color:#ddd6fe;" onclick="enterPocketMode()">🌙 주머니 모드</button>
+  </div>
+  <div class="sub-row">
+    <select id="mic-select" onchange="changeMic()">
+      <option value="">🎙️ 기본 마이크 (오른쪽 🔄 눌러 버즈 불러오기)</option>
+    </select>
+    <button class="icon-btn" onclick="loadMicrophones(true)">🔄 마이크 갱신</button>
+  </div>
 </div>
 
 <div id="chat-box">
-  <div class="msg model">상단에서 모델을 고른 뒤 [🚀 회화 시작]을 누르세요.
+  <div class="msg model">갤럭시버즈를 연결한 뒤 위 [🔄 마이크 갱신]을 눌러 블루투스 마이크를 선택하세요.
 
-• 🔄 연속대화 ON: AI 말이 끝나면 자동으로 마이크가 켜집니다.
-• 🌙 주머니 모드: 화면을 검게 덮어 꺼짐과 오터치를 막습니다.</div>
+• 한/영 전환 없이 한국어·영어 섞어 말해도 바로 알아듣습니다.
+• 말이 끝나고 1.8초 뒤 자동 전송됩니다. (시끄러운 곳에서는 버튼을 한 번 더 눌러 즉시 전송)</div>
 </div>
 
 <div class="quick-bar">
-  <button class="quick-btn start" onclick="sendMessage('영어 회화 공부 시작')">🚀 회화 시작</button>
-  <button class="quick-btn end" onclick="sendMessage('마무리하자')">📝 마무리 & 교정</button>
+  <button class="quick-btn start" onclick="sendTextMessage('영어 회화 공부 시작')">🚀 회화 시작</button>
+  <button class="quick-btn end" onclick="sendTextMessage('마무리하자')">📝 마무리 & 교정</button>
   <button class="quick-btn" onclick="stopSpeaking()">🔇 멈춤</button>
 </div>
 
@@ -152,12 +155,10 @@
     <button id="send-btn" onclick="handleTextSend()">전송</button>
   </div>
   <div class="mic-row">
-    <button id="lang-btn" onclick="toggleLang()">🇺🇸 영어</button>
-    <button id="mic-btn" onclick="toggleMic()">🎤 눌러서 말하기</button>
+    <button id="mic-btn" onclick="toggleRecording()">🎤 눌러서 말하기 (한/영 자동)</button>
   </div>
 </div>
 
-<!-- 주머니 모드 오버레이 -->
 <div id="pocket-overlay" onclick="handlePocketTap()">
   <div id="pocket-status">🎧 주머니 모드 작동 중</div>
   <div id="pocket-hint">화면 꺼짐 및 오터치 방지 상태입니다.<br>화면을 빠르게 두 번 탭하면 해제됩니다.</div>
@@ -178,17 +179,17 @@
 </div>
 
 <script>
-  const SYSTEM_PROMPT = `당신은 친절하고 유능한 영어 회화 튜터입니다. 아래의 흐름과 규칙에 따라 대화를 진행하세요.
+  const SYSTEM_PROMPT = `당신은 친절하고 유능한 영어 회화 튜터입니다. 사용자의 입력은 텍스트 또는 직접 녹음된 음성(오디오)으로 전달됩니다.
 
 [대화 흐름]
 1. 시작: 사용자가 "영어 회화 공부 시작"이라고 말하면, 한국어로 반갑게 인사하고 오늘 대화할 주제(또는 상황) 3가지를 제안하거나 원하는 주제를 물어보세요. (원하는 난이도나 역할도 함께 확인)
 2. 대화 진행 (몰입 모드): 주제가 정해지면 당신이 먼저 영어로 자연스럽게 대화를 시작하세요.
    - 이후 사용자가 영어로 답하면, 문법 교정이나 한국어 설명 없이 오직 영어로만 자연스럽게 반응하고 질문을 던지며 대화를 쭉 이어가세요.
-   - 대화 도중 사용자의 문법 오류, 어색한 직역, 더 자연스러운 표현이 필요한 부분은 겉으로 드러내지 말고 머릿속에 잘 기억해 두세요.
+   - 대화 도중 사용자의 문법 오류, 어색한 직역, 발음/표현이 어색한 부분은 겉으로 드러내지 말고 머릿속에 잘 기억해 두세요.
 3. 종료 및 일괄 교정: 사용자가 "마무리하자", "공부 끝", "정리해줘" 등으로 종료를 요청하면, 영어 대화를 끝내고 한국어로 전체 피드백 리포트를 작성해 주세요.
    - [대화 총평]: 전반적인 흐름, 좋았던 표현이나 강점을 2~3줄로 짧게 격려
    - [문장별 교정]: 대화 중 나왔던 어색하거나 틀린 문장을 모두(또는 핵심 5~7개) 뽑아 아래 형식으로 정리
-     * 내가 말한 문장: (사용자 원문)
+     * 내가 말한 문장: (사용자가 음성으로 말한 내용)
      * 자연스러운 표현: (원어민식 교정 문장)
      * 설명: (왜 바꾸면 좋은지 핵심만 간결하게)
    - [오늘의 핵심 표현]: 복습해 두면 좋은 핵심 표현이나 단어 3~5개 요약
@@ -201,100 +202,216 @@
   let chatHistory = [];
   let ttsEnabled = true;
   let autoListen = true;
-  let recognitionLang = "en-US";
-  let isListening = false;
-  let manualStop = false;
-  let recognition = null;
+  let manualStopTTS = false;
   let wakeLock = null;
   let lastPocketTap = 0;
 
-  // 저장된 모델 불러오기
-  const savedModel = localStorage.getItem("gemini_model");
+  // 오디오 녹음 및 무음 감지 변수
+  let mediaRecorder = null;
+  let audioStream = null;
+  let audioContext = null;
+  let vadTimer = null;
+  let audioChunks = [];
+  let isRecording = false;
+  let recordStartTime = 0;
+  let cancelCurrentRecord = false;
+
+  // 모델 설정 불러오기
   const modelSelect = document.getElementById("model-select");
+  const savedModel = localStorage.getItem("gemini_model");
   if (savedModel === "gemini-3.5-flash-lite" || savedModel === "gemini-3.8-flash") {
     modelSelect.value = savedModel;
   } else {
     localStorage.setItem("gemini_model", "gemini-3.5-flash-lite");
     modelSelect.value = "gemini-3.5-flash-lite";
   }
+  function changeModel() { localStorage.setItem("gemini_model", modelSelect.value); }
 
-  function changeModel() {
-    localStorage.setItem("gemini_model", modelSelect.value);
+  // 마이크 목록 불러오기
+  const micSelect = document.getElementById("mic-select");
+  function changeMic() { localStorage.setItem("gemini_mic_id", micSelect.value); }
+
+  async function loadMicrophones(askPermission = false) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+      return alert("이 브라우저는 마이크 선택 기능을 지원하지 않습니다.");
+    }
+    try {
+      if (askPermission) {
+        const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        tempStream.getTracks().forEach(t => t.stop());
+      }
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const audioInputs = devices.filter(d => d.kind === "audioinput");
+      const savedMic = localStorage.getItem("gemini_mic_id") || "";
+
+      micSelect.innerHTML = '<option value="">🎙️ 시스템 기본 마이크</option>';
+      audioInputs.forEach((d, idx) => {
+        const opt = document.createElement("option");
+        opt.value = d.deviceId;
+        const label = d.label || `마이크 ${idx + 1}`;
+        opt.textContent = label.toLowerCase().includes("bluetooth") || label.toLowerCase().includes("buds") || label.toLowerCase().includes("headset")
+          ? `🎧 ${label}` : `🎙️ ${label}`;
+        if (d.deviceId === savedMic) opt.selected = true;
+        micSelect.appendChild(opt);
+      });
+      if (askPermission) alert(`마이크 ${audioInputs.length}개를 불러왔습니다. 목록에서 블루투스/버즈를 선택하세요.`);
+    } catch (err) {
+      if (askPermission) alert("마이크 권한을 허용해 주세요: " + err.message);
+    }
+  }
+  loadMicrophones(false);
+
+  function getSupportedMimeType() {
+    const types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+    for (const t of types) {
+      if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t)) return t;
+    }
+    return "";
   }
 
   function updatePocketStatus(text) {
     document.getElementById("pocket-status").textContent = text;
   }
 
-  // 음성 인식 초기화
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (SpeechRecognition) {
-    recognition = new SpeechRecognition();
-    recognition.continuous = false;
-    recognition.interimResults = false;
-
-    recognition.onstart = () => {
-      isListening = true;
-      const btn = document.getElementById("mic-btn");
-      btn.classList.add("listening");
-      btn.textContent = "🔴 듣는 중... (말씀하세요)";
-      updatePocketStatus("🔴 듣는 중... 말씀하세요");
-    };
-    recognition.onend = () => {
-      isListening = false;
-      const btn = document.getElementById("mic-btn");
-      btn.classList.remove("listening");
-      btn.textContent = "🎤 눌러서 말하기";
-      if (document.getElementById("pocket-overlay").style.display === "flex") {
-        updatePocketStatus("🎧 주머니 모드 대기 중");
-      }
-    };
-    recognition.onresult = (e) => {
-      const transcript = e.results[0][0].transcript;
-      if (transcript.trim()) sendMessage(transcript.trim());
-    };
-    recognition.onerror = (e) => {
-      isListening = false;
-      if (e.error !== "no-speech" && e.error !== "aborted") {
-        alert("음성 인식 오류: " + e.error);
-      }
-    };
+  function cleanupAudio() {
+    if (vadTimer) { clearInterval(vadTimer); vadTimer = null; }
+    if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
+    if (audioStream) { audioStream.getTracks().forEach(t => t.stop()); audioStream = null; }
+    isRecording = false;
+    const btn = document.getElementById("mic-btn");
+    btn.classList.remove("recording", "speaking");
+    btn.textContent = "🎤 눌러서 말하기 (한/영 자동)";
   }
 
-  function startListening() {
-    if (!recognition || isListening) return;
+  async function startRecording() {
+    if (isRecording) return;
+    stopSpeaking();
+    cancelCurrentRecord = false;
+
+    const selectedMic = micSelect.value;
+    const constraints = {
+      audio: selectedMic
+        ? { deviceId: { exact: selectedMic }, echoCancellation: true, noiseSuppression: true }
+        : { echoCancellation: true, noiseSuppression: true }
+    };
+
     try {
-      recognition.lang = recognitionLang;
-      recognition.start();
+      audioStream = await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (err) {
+      // 선택된 블루투스 기기가 끊겼을 경우 기본 마이크로 폴백
+      try {
+        audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e2) {
+        return alert("마이크를 열 수 없습니다: " + e2.message);
+      }
+    }
+
+    const mimeType = getSupportedMimeType();
+    const options = mimeType ? { mimeType, audioBitsPerSecond: 24000 } : {};
+    mediaRecorder = new MediaRecorder(audioStream, options);
+    audioChunks = [];
+    recordStartTime = Date.now();
+    isRecording = true;
+
+    const btn = document.getElementById("mic-btn");
+    btn.classList.add("recording");
+    btn.textContent = "🔴 듣는 중... (말씀하세요 / 탭하면 전송)";
+    updatePocketStatus("🔴 듣는 중... 말씀하세요");
+
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) audioChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = async () => {
+      const durationSec = ((Date.now() - recordStartTime) / 1000).toFixed(1);
+      const rawMime = (mediaRecorder.mimeType || mimeType || "audio/webm").split(";")[0];
+      const blob = new Blob(audioChunks, { type: rawMime });
+      cleanupAudio();
+
+      if (cancelCurrentRecord || blob.size < 1000 || durationSec < 0.4) {
+        updatePocketStatus("🎧 주머니 모드 대기 중");
+        return;
+      }
+      await sendAudioMessage(blob, rawMime, durationSec);
+    };
+
+    mediaRecorder.start();
+
+    // 무음 감지 (VAD): 말 시작 후 1.8초 침묵이면 자동 전송, 7초간 말 없으면 취소
+    try {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioContext.createMediaStreamSource(audioStream);
+      const analyser = audioContext.createAnalyser();
+      analyser.fftSize = 512;
+      source.connect(analyser);
+      const dataArray = new Uint8Array(analyser.fftSize);
+
+      let hasSpoken = false;
+      let silenceStart = null;
+      const startTime = Date.now();
+
+      vadTimer = setInterval(() => {
+        if (!isRecording) return;
+        analyser.getByteTimeDomainData(dataArray);
+        let sum = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+          const v = (dataArray[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / dataArray.length);
+        const now = Date.now();
+
+        if (rms > 0.025) {
+          if (!hasSpoken) {
+            hasSpoken = true;
+            btn.classList.remove("recording");
+            btn.classList.add("speaking");
+            btn.textContent = "🟢 음성 인식 중... (끝나면 자동 전송)";
+            updatePocketStatus("🟢 음성 감지됨...");
+          }
+          silenceStart = null;
+        } else {
+          if (hasSpoken) {
+            if (!silenceStart) silenceStart = now;
+            if (now - silenceStart > 1800) {
+              stopRecording(false);
+            }
+          } else if (now - startTime > 7000) {
+            stopRecording(true); // 7초 동안 아무 말도 없으면 취소
+          }
+        }
+      }, 100);
     } catch (e) {}
   }
 
-  function toggleMic() {
-    if (!recognition) return alert("Chrome 브라우저를 사용해 주세요.");
-    stopSpeaking();
-    if (isListening) {
-      recognition.stop();
+  function stopRecording(cancel = false) {
+    if (!isRecording || !mediaRecorder) return;
+    cancelCurrentRecord = cancel;
+    if (mediaRecorder.state !== "inactive") mediaRecorder.stop();
+  }
+
+  function toggleRecording() {
+    if (isRecording) {
+      stopRecording(false); // 수동으로 탭하면 즉시 전송
     } else {
-      startListening();
+      startRecording();
     }
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result.split(",")[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
   }
 
   function toggleAutoListen() {
     autoListen = !autoListen;
     const btn = document.getElementById("auto-btn");
-    btn.textContent = autoListen ? "🔄 연속대화 ON" : "🔄 연속대화 OFF";
+    btn.textContent = autoListen ? "🔄 연속 ON" : "🔄 연속 OFF";
     btn.classList.toggle("active", autoListen);
-  }
-
-  function toggleLang() {
-    const btn = document.getElementById("lang-btn");
-    if (recognitionLang === "en-US") {
-      recognitionLang = "ko-KR";
-      btn.textContent = "🇰🇷 한국어";
-    } else {
-      recognitionLang = "en-US";
-      btn.textContent = "🇺🇸 영어";
-    }
   }
 
   function toggleTTS() {
@@ -306,13 +423,13 @@
   }
 
   function stopSpeaking() {
-    manualStop = true;
+    manualStopTTS = true;
     if (window.speechSynthesis) window.speechSynthesis.cancel();
   }
 
   function speakText(text, autoNext = false) {
     if (!window.speechSynthesis) return;
-    manualStop = false;
+    manualStopTTS = false;
     window.speechSynthesis.cancel();
     const cleanText = text.replace(/[*#_`]/g, "");
     const utter = new SpeechSynthesisUtterance(cleanText);
@@ -322,14 +439,14 @@
 
     utter.onstart = () => updatePocketStatus("🔊 튜터가 말하는 중...");
     utter.onend = () => {
-      if (!manualStop && autoNext && autoListen) {
-        setTimeout(() => startListening(), 450);
+      if (!manualStopTTS && autoNext && autoListen) {
+        setTimeout(() => startRecording(), 450);
       }
     };
     window.speechSynthesis.speak(utter);
   }
 
-  // 주머니 모드 (Wake Lock + 블랙 스크린)
+  // 주머니 모드
   async function requestWakeLock() {
     if ("wakeLock" in navigator) {
       try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {}
@@ -338,7 +455,7 @@
   async function enterPocketMode() {
     await requestWakeLock();
     document.getElementById("pocket-overlay").style.display = "flex";
-    updatePocketStatus(isListening ? "🔴 듣는 중... 말씀하세요" : "🎧 주머니 모드 작동 중");
+    updatePocketStatus(isRecording ? "🔴 듣는 중... 말씀하세요" : "🎧 주머니 모드 작동 중");
   }
   function handlePocketTap() {
     const now = Date.now();
@@ -348,11 +465,6 @@
     }
     lastPocketTap = now;
   }
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && document.getElementById("pocket-overlay").style.display === "flex") {
-      requestWakeLock();
-    }
-  });
 
   function appendMessage(role, text) {
     const box = document.getElementById("chat-box");
@@ -392,10 +504,26 @@
     const text = input.value.trim();
     if (!text) return;
     input.value = "";
-    sendMessage(text);
+    sendTextMessage(text);
   }
 
-  async function sendMessage(text) {
+  async function sendTextMessage(text) {
+    await callGemini({ role: "user", parts: [{ text }] }, text);
+  }
+
+  async function sendAudioMessage(blob, mimeType, durationSec) {
+    const base64 = await blobToBase64(blob);
+    const userContent = {
+      role: "user",
+      parts: [
+        { inline_data: { mime_type: mimeType, data: base64 } },
+        { text: "(사용자가 음성으로 말했습니다. 내용을 자연스럽게 이해하고 대화 흐름 규칙에 따라 응답해 주세요.)" }
+      ]
+    };
+    await callGemini(userContent, `🎤 음성 메시지 (${durationSec}초)`);
+  }
+
+  async function callGemini(userContent, displayLabel) {
     const apiKey = localStorage.getItem("gemini_api_key");
     const model = modelSelect.value;
     if (!apiKey) {
@@ -404,8 +532,8 @@
     }
 
     stopSpeaking();
-    appendMessage("user", text);
-    chatHistory.push({ role: "user", parts: [{ text }] });
+    appendMessage("user", displayLabel);
+    chatHistory.push(userContent);
     updatePocketStatus("⏳ 답변 생성 중...");
 
     const box = document.getElementById("chat-box");
@@ -443,7 +571,7 @@
       if (ttsEnabled && !isReport) {
         speakText(reply, true);
       } else if (autoListen && !isReport) {
-        startListening();
+        startRecording();
       }
     } catch (err) {
       loading.remove();
@@ -455,6 +583,7 @@
   function resetChat() {
     if (!confirm("현재 대화를 초기화할까요?")) return;
     stopSpeaking();
+    stopRecording(true);
     chatHistory = [];
     document.getElementById("chat-box").innerHTML =
       '<div class="msg model">대화가 초기화되었습니다. [🚀 회화 시작] 버튼을 눌러 새로 시작하세요.</div>';
