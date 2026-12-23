@@ -24,6 +24,7 @@
       padding: 6px 8px; font-size: 12px; cursor: pointer; white-space: nowrap;
     }
     .icon-btn.active { background: #2563eb; }
+    .icon-btn.manual-mode { background: #0f766e; }
 
     .sub-bar {
       display: flex; flex-direction: column; gap: 6px;
@@ -40,16 +41,18 @@
       display: flex; flex-direction: column; gap: 12px;
     }
     .msg {
-      max-width: 85%; padding: 12px 14px; border-radius: 14px;
-      line-height: 1.55; font-size: 15px; white-space: pre-wrap; word-break: break-word;
+      max-width: 88%; padding: 12px 14px; border-radius: 14px;
+      line-height: 1.58; font-size: 15px; white-space: pre-wrap; word-break: break-word;
     }
     .msg.user { align-self: flex-end; background: #2563eb; color: #fff; border-bottom-right-radius: 4px; }
     .msg.model { align-self: flex-start; background: #262626; color: #eee; border-bottom-left-radius: 4px; }
-    .msg-actions { margin-top: 8px; display: flex; gap: 8px; }
+    .msg-actions { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
     .mini-btn {
-      background: #3a3a3a; color: #ddd; border: none; border-radius: 6px;
-      padding: 4px 8px; font-size: 12px; cursor: pointer;
+      background: #3a3a3a; color: #e5e5e5; border: none; border-radius: 6px;
+      padding: 5px 9px; font-size: 12px; cursor: pointer;
     }
+    .mini-btn.primary { background: #1d4ed8; color: #fff; }
+    .mini-btn.accent { background: #047857; color: #fff; }
 
     .quick-bar {
       display: flex; gap: 6px; padding: 8px 12px; background: #1a1a1a;
@@ -77,11 +80,22 @@
     .mic-row { display: flex; gap: 8px; align-items: center; }
     #mic-btn {
       flex: 1; background: #2563eb; color: #fff; border: none;
-      border-radius: 14px; padding: 16px; font-size: 16px; font-weight: 700; cursor: pointer;
+      border-radius: 14px; padding: 16px; font-size: 15.5px; font-weight: 700; cursor: pointer;
     }
     #mic-btn.recording { background: #dc2626; animation: pulse 1.2s infinite; }
     #mic-btn.speaking { background: #16a34a; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+    #cancel-rec-btn {
+      display: none; background: #444; color: #fff; border: none;
+      border-radius: 14px; padding: 16px 14px; font-size: 14px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
+
+    #toast {
+      display: none; position: fixed; bottom: 130px; left: 50%; transform: translateX(-50%);
+      background: rgba(30, 30, 30, 0.95); color: #fcd34d; border: 1px solid #555;
+      padding: 8px 14px; border-radius: 20px; font-size: 13px; z-index: 200; white-space: nowrap;
+    }
 
     #modal-bg {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
@@ -113,7 +127,7 @@
 <header>
   <h1>🎧 AI 영어 회화</h1>
   <div class="header-btns">
-    <button id="auto-btn" class="icon-btn active" onclick="toggleAutoListen()">🔄 연속 ON</button>
+    <button id="mode-btn" class="icon-btn manual-mode" onclick="toggleInputMode()">👆 수동(탭)</button>
     <button id="tts-btn" class="icon-btn active" onclick="toggleTTS()">🔊</button>
     <button class="icon-btn" onclick="resetChat()">초기화</button>
     <button class="icon-btn" onclick="openSettings()">⚙️</button>
@@ -126,25 +140,25 @@
       <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (한도 넉넉)</option>
       <option value="gemini-3.8-flash">gemini-3.8-flash (품질 우수)</option>
     </select>
-    <button class="icon-btn" style="background:#3b2c59; color:#ddd6fe;" onclick="enterPocketMode()">🌙 주머니 모드</button>
+    <button class="icon-btn" style="background:#3b2c59; color:#ddd6fe;" onclick="enterPocketMode()">🌙 주머니</button>
   </div>
   <div class="sub-row">
     <select id="mic-select" onchange="changeMic()">
       <option value="">🎙️ 기본 마이크 (오른쪽 🔄 눌러 버즈 불러오기)</option>
     </select>
-    <button class="icon-btn" onclick="loadMicrophones(true)">🔄 마이크 갱신</button>
+    <button class="icon-btn" onclick="loadMicrophones(true)">🔄 마이크</button>
   </div>
 </div>
 
 <div id="chat-box">
-  <div class="msg model">갤럭시버즈를 연결한 뒤 위 [🔄 마이크 갱신]을 눌러 블루투스 마이크를 선택하세요.
+  <div class="msg model">[🚀 회화 시작]을 누르면 120개 시나리오 중 3가지를 랜덤으로 띄워줍니다.
 
-• 한/영 전환 없이 말하면 내가 말한 문장이 자동으로 화면에 표시됩니다.
-• 말이 끝나고 1.8초 뒤 자동 전송됩니다. (시끄러운 곳에서는 버튼을 한 번 더 눌러 즉시 전송)</div>
+• 👆 수동(탭): 도보·소음 환경 추천 (탭해서 말하고, 끝나면 다시 탭)
+• 🤖 자동: 실내 추천 (AI 말 끝나면 자동 녹음, 2.6초 침묵 시 전송)</div>
 </div>
 
 <div class="quick-bar">
-  <button class="quick-btn start" onclick="sendTextMessage('영어 회화 공부 시작')">🚀 회화 시작</button>
+  <button class="quick-btn start" onclick="startScenarioSelection()">🚀 회화 시작</button>
   <button class="quick-btn end" onclick="sendTextMessage('마무리하자')">📝 마무리 & 교정</button>
   <button class="quick-btn" onclick="stopSpeaking()">🔇 멈춤</button>
 </div>
@@ -155,9 +169,12 @@
     <button id="send-btn" onclick="handleTextSend()">전송</button>
   </div>
   <div class="mic-row">
-    <button id="mic-btn" onclick="toggleRecording()">🎤 눌러서 말하기 (한/영 자동)</button>
+    <button id="mic-btn" onclick="toggleRecording()">🎤 탭해서 말하기</button>
+    <button id="cancel-rec-btn" onclick="stopRecording(true)">❌ 취소</button>
   </div>
 </div>
+
+<div id="toast"></div>
 
 <div id="pocket-overlay" onclick="handlePocketTap()">
   <div id="pocket-status">🎧 주머니 모드 작동 중</div>
@@ -179,34 +196,188 @@
 </div>
 
 <script>
+  // 24개 장소/분야 × 5가지 상황(긍정·부정·클레임·협상·스몰톡) = 총 120개 시나리오
+  const SCENARIOS = [
+    // 1. 카페
+    { cat: "카페", desc: "디카페인·우유 변경 등 내 취향대로 음료 커스텀 주문하기" },
+    { cat: "카페", desc: "주문한 음료가 잘못 나와 바리스타에게 정중히 교체 요청하기" },
+    { cat: "카페", desc: "콘센트 있는 옆자리에 앉아도 될지 손님에게 양해 구하기" },
+    { cat: "카페", desc: "커피가 너무 맛있어서 바리스타에게 원두 추천받고 칭찬하기" },
+    { cat: "카페", desc: "텀블러 할인이 빠지고 영수증도 안 나와 다시 확인 요청하기" },
+    // 2. 식당
+    { cat: "식당", desc: "특정 재료 알레르기가 있어 빼달라고 요청하며 메뉴 주문하기" },
+    { cat: "식당", desc: "주문한 음식이 30분째 안 나와 직원에게 진행 상황 확인하기" },
+    { cat: "식당", desc: "주문한 것과 다른 메뉴가 나왔을 때 기분 안 상하게 해결하기" },
+    { cat: "식당", desc: "음식이 기대 이상이라 서버에게 극찬하고 디저트 추천받기" },
+    { cat: "식당", desc: "계산서에 시키지 않은 메뉴가 포함되어 있어 정정 요청하기" },
+    // 3. 호텔
+    { cat: "호텔", desc: "일찍 도착해서 얼리 체크인과 조용한 고층 방 요청하기" },
+    { cat: "호텔", desc: "밤늦게 옆방 소음이 너무 심해 프런트에 방 변경 요청하기" },
+    { cat: "호텔", desc: "객실 에어컨이나 온수가 안 나와 수리·대처 요청하기" },
+    { cat: "호텔", desc: "컨시어지에게 관광객 말고 현지인이 자주 가는 맛집 추천받기" },
+    { cat: "호텔", desc: "체크아웃 시간 2시간 연장 협상하고 짐 보관 부탁하기" },
+    // 4. 공항·기내
+    { cat: "공항·기내", desc: "체크인 카운터에서 복도석이나 비상구 좌석 변경 부탁하기" },
+    { cat: "공항·기내", desc: "비행기 연착으로 환승을 놓칠 위기에서 직원과 대안 찾기" },
+    { cat: "공항·기내", desc: "위탁 수하물 캐리어가 파손되거나 안 나와 분실 신고하기" },
+    { cat: "공항·기내", desc: "원하는 기내식이 품절됐을 때 승무원과 다른 메뉴 조율하기" },
+    { cat: "공항·기내", desc: "옆자리 승객과 목적지 여행 정보로 가볍게 스몰톡하기" },
+    // 5. 쇼핑·매장
+    { cat: "쇼핑", desc: "마음에 드는 옷의 다른 사이즈·색상 재고가 있는지 문의하기" },
+    { cat: "쇼핑", desc: "영수증을 잃어버린 상태에서 불량품 교환·환불 설득하기" },
+    { cat: "쇼핑", desc: "가족 선물 고르며 직원에게 연령대에 맞는 제품 추천받기" },
+    { cat: "쇼핑", desc: "면세(Tax-free) 조건과 서류 처리 방법 꼼꼼히 확인하기" },
+    { cat: "쇼핑", desc: "카드 결제가 두 번 승인된 것 같아 직원과 확인·취소하기" },
+    // 6. 마트·편의점
+    { cat: "마트", desc: "찾는 식재료가 어디 코너에 있는지 직원에게 물어보기" },
+    { cat: "마트", desc: "방금 산 식품의 유통기한이 지나 고객센터에서 교환하기" },
+    { cat: "마트", desc: "셀프 계산대 바코드 오류가 떠서 직원에게 도움 요청하기" },
+    { cat: "마트", desc: "매대 할인 가격과 실제 계산된 금액이 달라 확인 요청하기" },
+    { cat: "마트", desc: "현지에서만 파는 인기 간식이나 와인 직원에게 추천받기" },
+    // 7. 대중교통·택시
+    { cat: "교통·택시", desc: "약속에 늦을 것 같아 택시 기사님께 빠른 길로 부탁하기" },
+    { cat: "교통·택시", desc: "택시 요금이 예상보다 너무 많이 나와 경로와 요금 확인하기" },
+    { cat: "교통·택시", desc: "버스를 반대 방향으로 탄 것 같아 기사님께 환승 길 묻기" },
+    { cat: "교통·택시", desc: "택시에 우산이나 지갑을 두고 내려 고객센터에 분실물 문의하기" },
+    { cat: "교통·택시", desc: "택시 기사님과 날씨·동네 분위기 이야기로 유쾌하게 스몰톡하기" },
+    // 8. 렌터카·주차
+    { cat: "렌터카", desc: "예약한 차종이 없어 무료 업그레이드나 할인 협상하기" },
+    { cat: "렌터카", desc: "반납 시 원래 있던 긁힘 자국을 내 탓으로 오해해 해명하기" },
+    { cat: "렌터카", desc: "주차 정산기가 카드를 못 읽어 인터폰으로 도움 요청하기" },
+    { cat: "렌터카", desc: "차량 내비게이션 연결과 주유 방식 직원에게 확인하기" },
+    { cat: "렌터카", desc: "일정이 밀려 차량 반납 시간을 2시간 연장 문의하기" },
+    // 9. 병원·약국
+    { cat: "병원·약국", desc: "약사에게 감기나 소화불량 증상을 설명하고 약 추천받기" },
+    { cat: "병원·약국", desc: "평소 먹는 영양제·약과 함께 복용해도 되는지 약사에게 묻기" },
+    { cat: "병원·약국", desc: "급한 일정이 생겨 병원 예약 날짜를 다른 날로 변경하기" },
+    { cat: "병원·약국", desc: "여행 중 발목을 살짝 삐어 파스·압박붕대 구하며 상담하기" },
+    { cat: "병원·약국", desc: "처방받은 약의 복용 횟수와 주의사항을 다시 한번 확인하기" },
+    // 10. 직장·회의
+    { cat: "직장·회의", desc: "급한 업무가 겹쳐 예정된 회의 일정을 하루 미뤄달라고 조율하기" },
+    { cat: "직장·회의", desc: "동료의 발표에서 좋았던 점을 칭찬하고 궁금한 부분 질문하기" },
+    { cat: "직장·회의", desc: "촉박한 프로젝트 마감 기한을 현실적으로 늘려달라 설득하기" },
+    { cat: "직장·회의", desc: "의견이 다른 동료와 감정 상하지 않게 절충안 찾아보기" },
+    { cat: "직장·회의", desc: "새로 합류한 외국인 동료에게 팀 분위기와 점심 맛집 소개하기" },
+    // 11. 네트워킹·학회
+    { cat: "네트워킹", desc: "국제 행사에서 처음 만난 전문가에게 자연스럽게 자기소개하기" },
+    { cat: "네트워킹", desc: "인상 깊었던 강연 연사에게 다가가 소감 전하고 질문하기" },
+    { cat: "네트워킹", desc: "커피 브레이크 시간에 어색함을 깨고 공통 관심사로 대화 잇기" },
+    { cat: "네트워킹", desc: "명함을 교환하며 향후 공동 연구나 협업 가능성 제안하기" },
+    { cat: "네트워킹", desc: "예전에 만났던 사람의 이름이 기억 안 나 자연스럽게 다시 묻기" },
+    // 12. 이웃·주거
+    { cat: "이웃·주거", desc: "엘리베이터에서 마주친 이웃과 날씨·주말 계획 스몰톡하기" },
+    { cat: "이웃·주거", desc: "택배가 잘못 배달되어 이웃집 문을 두드려 전달·찾기" },
+    { cat: "이웃·주거", desc: "밤늦은 층간소음이나 음악 소리 때문에 정중하게 부탁하기" },
+    { cat: "이웃·주거", desc: "관리사무소에 화장실 누수나 시설 고장을 급히 수리 요청하기" },
+    { cat: "이웃·주거", desc: "새로 이사 온 이웃에게 환영 인사와 동네 편의시설 알려주기" },
+    // 13. 친구·지인
+    { cat: "친구·모임", desc: "오랜만에 만난 외국인 친구와 서로의 최근 근황 나누기" },
+    { cat: "친구·모임", desc: "차가 막혀 약속에 15분 늦을 것 같아 전화로 사과하고 조율하기" },
+    { cat: "친구·모임", desc: "최근 같이 본 영화나 드라마 결말을 두고 가볍게 토론하기" },
+    { cat: "친구·모임", desc: "주말 나들이 장소를 정하며 서로 원하는 코스 절충하기" },
+    { cat: "친구·모임", desc: "직장 일로 스트레스받는 친구의 고민을 듣고 따뜻하게 위로하기" },
+    // 14. 미용실·스파
+    { cat: "미용실·스파", desc: "미용사에게 원하는 머리 길이와 스타일 구체적으로 설명하기" },
+    { cat: "미용실·스파", desc: "생각보다 머리가 비대칭이거나 길어서 정중히 수정 요청하기" },
+    { cat: "미용실·스파", desc: "스타일이 너무 마음에 들어 극찬하고 손질법 물어보기" },
+    { cat: "미용실·스파", desc: "마사지 받는 중 압이 너무 세거나 약해서 조절 부탁하기" },
+    { cat: "미용실·스파", desc: "예약 시간을 착각해 늦게 도착한 상황에서 시간 조율하기" },
+    // 15. 운동·헬스
+    { cat: "운동·헬스", desc: "헬스장 등록 전 이용 시간·휴회·환불 규정 꼼꼼히 물어보기" },
+    { cat: "운동·헬스", desc: "다른 사람이 쓰는 기구를 번갈아 써도 될지 정중히 양해 구하기" },
+    { cat: "운동·헬스", desc: "트레이너에게 어깨나 무릎 불편함을 알리고 대체 운동 묻기" },
+    { cat: "운동·헬스", desc: "라커 키를 잃어버려 데스크 직원에게 열어달라고 도움 요청하기" },
+    { cat: "운동·헬스", desc: "같은 시간대에 운동하는 사람과 운동 루틴·장비 이야기 나누기" },
+    // 16. 서점·도서관
+    { cat: "서점·도서관", desc: "찾고 있는 책의 재고 여부와 서가 위치 직원에게 묻기" },
+    { cat: "서점·도서관", desc: "직원에게 최근 평이 좋은 역사책이나 소설 추천받기" },
+    { cat: "서점·도서관", desc: "구입한 책의 페이지가 찢어져 있거나 인쇄 불량이라 교환하기" },
+    { cat: "서점·도서관", desc: "조용한 열람실에서 통화·소음 내는 사람에게 정중히 부탁하기" },
+    { cat: "서점·도서관", desc: "독서 모임에서 최근 인상 깊게 읽은 책 내용 짧게 소개하기" },
+    // 17. 미술관·공연
+    { cat: "미술관·공연", desc: "공연장 내 지정석에 다른 사람이 앉아 있을 때 정중히 해결하기" },
+    { cat: "미술관·공연", desc: "갤러리 직원에게 전시 작품의 배경과 작가에 대해 질문하기" },
+    { cat: "미술관·공연", desc: "모바일 티켓 QR코드가 안 열려 매표소 직원과 해결하기" },
+    { cat: "미술관·공연", desc: "전시를 함께 본 지인과 가장 마음에 든 작품 감상 나누기" },
+    { cat: "미술관·공연", desc: "사진 촬영 허용 구역과 굿즈샵·물품보관함 위치 문의하기" },
+    // 18. 은행·AS센터
+    { cat: "은행·AS", desc: "해외 여행 중 카드가 갑자기 결제 거절되어 상담원과 해결하기" },
+    { cat: "은행·AS", desc: "스마트폰이나 이어폰 연결 불량 증상을 설명하고 AS 접수하기" },
+    { cat: "은행·AS", desc: "로밍이나 현지 유심 데이터가 안 터져 매장에 해결 요청하기" },
+    { cat: "은행·AS", desc: "안 쓰는 유료 부가서비스를 해지하고 저렴한 요금제 문의하기" },
+    { cat: "은행·AS", desc: "예상보다 수리비 견적이 높게 나와 세부 내역 확인하기" },
+    // 19. 와인바·펍
+    { cat: "와인바·펍", desc: "소믈리에에게 주문한 요리와 어울리는 레드 와인 추천받기" },
+    { cat: "와인바·펍", desc: "주문한 와인에서 이상한 냄새(코르크 오염)가 나 확인 요청하기" },
+    { cat: "와인바·펍", desc: "바텐더에게 덜 달고 깔끔한 취향을 말하고 칵테일 추천받기" },
+    { cat: "와인바·펍", desc: "처음 마신 술이 너무 좋아 이름과 산지, 구매처 물어보기" },
+    { cat: "와인바·펍", desc: "옆 테이블이 너무 시끄러워 조용한 구석 자리로 이동 부탁하기" },
+    // 20. 관광·투어
+    { cat: "관광·투어", desc: "현지 가이드에게 유적지의 흥미로운 역사 배경 추가 질문하기" },
+    { cat: "관광·투어", desc: "갑작스러운 비로 야외 투어가 취소돼 환불·대체 일정 협의하기" },
+    { cat: "관광·투어", desc: "지나가는 현지인에게 가족 사진 한 장 찍어달라고 부탁하기" },
+    { cat: "관광·투어", desc: "단체 투어 자유시간 전 집합 장소와 정확한 시간 재확인하기" },
+    { cat: "관광·투어", desc: "기대 이상으로 멋졌던 여행지 소감을 가이드·동행과 나누기" },
+    // 21. 배달·온라인쇼핑
+    { cat: "배달·배송", desc: "배달 음식이 다 식고 사이드 메뉴가 빠져 고객센터에 항의하기" },
+    { cat: "배달·배송", desc: "주문 직후 배송 주소를 잘못 입력한 걸 깨닫고 급히 변경 요청하기" },
+    { cat: "배달·배송", desc: "며칠째 배송이 멈춰 있어 정확한 도착일과 보상 문의하기" },
+    { cat: "배달·배송", desc: "상품과 포장이 너무 만족스러워 판매자에게 감사 메시지 남기기" },
+    { cat: "배달·배송", desc: "반품 수거 기사님과 방문 시간대가 안 맞아 일정 다시 잡기" },
+    // 22. 공원·산책
+    { cat: "공원·산책", desc: "공원에서 귀여운 강아지를 데리고 나온 주인과 자연스럽게 대화하기" },
+    { cat: "공원·산책", desc: "길 잃은 외국인에게 근처 지하철역과 출구 방향 안내해 주기" },
+    { cat: "공원·산책", desc: "넓은 공원 벤치 빈자리에 같이 앉아도 될지 양해 구하기" },
+    { cat: "공원·산책", desc: "산책하다 우연히 반가운 지인을 마주쳐 짧게 안부 묻기" },
+    { cat: "공원·산책", desc: "야외에 있다 갑자기 소나기가 와서 처마 밑에서 옆 사람과 대화하기" },
+    // 23. 요리·시장
+    { cat: "요리·시장", desc: "시장 상인에게 오늘 가장 신선한 과일·채소 고르는 법 묻기" },
+    { cat: "요리·시장", desc: "시식해 본 음식이 너무 맛있어 추가 구매하며 살짝 흥정하기" },
+    { cat: "요리·시장", desc: "외국인 친구에게 내가 자주 해 먹는 집밥 레시피 설명해 주기" },
+    { cat: "요리·시장", desc: "정육점·생선가게에서 스테이크나 구이용으로 알맞게 손질 부탁하기" },
+    { cat: "요리·시장", desc: "마트에서 처음 보는 소스나 향신료 활용법을 직원에게 물어보기" },
+    // 24. 돌발·긴급
+    { cat: "돌발 상황", desc: "방금 나온 카페에 휴대폰이나 안경을 두고 와 급히 전화 문의하기" },
+    { cat: "돌발 상황", desc: "잘못 걸려온 전화나 불필요한 홍보 전화를 정중하고 단호하게 끊기" },
+    { cat: "돌발 상황", desc: "길에서 실수로 남의 커피를 살짝 쏟아 진심으로 사과하고 배상하기" },
+    { cat: "돌발 상황", desc: "갑자기 카페 와이파이가 끊겨 직원에게 복구 여부 확인하기" },
+    { cat: "돌발 상황", desc: "계단에서 무거운 캐리어를 들고 힘들어하는 여행객 도와주기" }
+  ];
+
   const SYSTEM_PROMPT = `당신은 친절하고 유능한 영어 회화 튜터입니다. 사용자의 입력은 텍스트 또는 직접 녹음된 음성(오디오)으로 전달됩니다.
 
 [대화 흐름]
-1. 시작: 사용자가 "영어 회화 공부 시작"이라고 말하면, 한국어로 반갑게 인사하고 오늘 대화할 주제(또는 상황) 3가지를 제안하거나 원하는 주제를 물어보세요. (원하는 난이도나 역할도 함께 확인)
-2. 대화 진행 (몰입 모드): 주제가 정해지면 당신이 먼저 영어로 자연스럽게 대화를 시작하세요.
-   - 이후 사용자가 영어로 답하면, 문법 교정이나 한국어 설명 없이 오직 영어로만 자연스럽게 반응하고 질문을 던지며 대화를 쭉 이어가세요.
-   - 대화 도중 사용자의 문법 오류, 어색한 직역, 발음/표현이 어색한 부분은 겉으로 드러내지 말고 머릿속에 잘 기억해 두세요.
-3. 종료 및 일괄 교정: 사용자가 "마무리하자", "공부 끝", "정리해줘" 등으로 종료를 요청하면, 영어 대화를 끝내고 한국어로 전체 피드백 리포트를 작성해 주세요.
-   - [대화 총평]: 전반적인 흐름, 좋았던 표현이나 강점을 2~3줄로 짧게 격려
-   - [문장별 교정]: 대화 중 나왔던 어색하거나 틀린 문장을 모두(또는 핵심 5~7개) 뽑아 아래 형식으로 정리
+1. 상황 시작: 사용자가 제시된 상황 중 하나를 선택하면, 한국어 인사나 난이도 질문 없이 곧바로 해당 상황의 상대방 역할을 맡아 영어로 1~2문장의 자연스러운 첫마디를 건네며 역할극을 시작하세요.
+2. 대화 진행 (몰입 모드):
+   - 사용자가 영어로 답하면 문법 교정이나 한국어 설명 없이 오직 영어로만 자연스럽게 반응하고 질문을 던지며 대화를 이어가세요.
+   - 한 번에 2~3문장 내외로 실제 회화처럼 짧고 리듬감 있게 티키타카를 이어가세요.
+   - 사용자의 문법 오류, 어색한 직역, 한국어 혼용 부분은 대화 중 드러내지 말고 기억해 두세요.
+3. 종료 및 일괄 교정: 사용자가 "마무리하자", "공부 끝", "정리해줘" 등으로 종료를 요청하면 영어 대화를 끝내고 한국어로 피드백 리포트를 작성하세요.
+   - [대화 총평]: 좋았던 점과 전반적 흐름을 2줄로 간결하게 격려
+   - [문장별 교정]: 대화 중 나온 어색하거나 틀린 문장 4~7개를 아래 형식으로 정리
      * 내가 말한 문장: (사용자 원문)
-     * 자연스러운 표현: (원어민식 교정 문장)
-     * 설명: (왜 바꾸면 좋은지 핵심만 간결하게)
-   - [오늘의 핵심 표현]: 복습해 두면 좋은 핵심 표현이나 단어 3~5개 요약
+     * 자연스러운 표현: (원어민식 교정 영어 문장)
+     * 설명: (왜 바꾸면 좋은지 핵심만 한 줄로)
+   - [오늘의 핵심 표현]: 복습할 유용한 영어 표현 3~5개 (영어 표현 - 한국어 뜻)
 
 [규칙]
-- 대화 중에는 절대 흐름을 끊고 교정하지 마세요. 사용자가 영어로 말하다가 막혀서 한국어를 섞어 쓰더라도, 대화 중에는 문맥을 자연스럽게 이어받아 영어로만 답하고, 해당 한국어 표현의 적절한 영어 번역은 마무리 교정 때 정리해 주세요.
-- 한 번에 너무 길게 말하지 말고, 실제 회화처럼 2~4문장 내외로 티키타카가 이어지게 하세요.
-- 사용자가 대화 도중 먼저 "방금 말한 거 맞아?"처럼 직접 물어볼 때만 예외적으로 짧게 답하고 바로 영어로 돌아가세요.
-- 오디오 입력이 들어와 [USER]와 [REPLY] 형식을 요청받으면, [USER] 뒤에는 사용자가 실제로 말한 내용을 교정하지 말고 그대로 받아적고, [REPLY] 뒤에 튜터의 답변을 작성하세요.`;
+- 오디오 입력에 사람의 의도된 말소리가 전혀 없고 바람·차량·발소리 같은 주변 소음이나 기침 소리만 들린다면, 다른 설명 없이 오직 [NOISE] 라고만 출력하세요.
+- 오디오 입력에 실제 말소리가 있고 [USER]와 [REPLY] 형식을 요청받으면, [USER] 뒤에는 사용자가 말한 원문을 교정 없이 그대로 받아적고, [REPLY] 뒤에 튜터의 답변을 작성하세요.
+- 대화 중에는 절대 흐름을 끊고 교정하지 마세요. 단, 사용자가 "방금 말한 거 맞아?"처럼 직접 물어볼 때만 짧게 답하고 영어로 돌아가세요.`;
 
   let chatHistory = [];
+  let pendingScenarios = [];
+  let usedScenarioIndices = new Set();
   let ttsEnabled = true;
-  let autoListen = true;
+  let inputMode = localStorage.getItem("gemini_input_mode") || "manual"; // 'manual' | 'auto'
   let manualStopTTS = false;
+  let speechSessionId = 0;
+  let speechPauseTimer = null;
   let wakeLock = null;
   let lastPocketTap = 0;
+  let consecutiveNoiseCount = 0;
 
+  // 오디오 녹음 변수
   let mediaRecorder = null;
   let audioStream = null;
   let audioContext = null;
@@ -216,6 +387,13 @@
   let recordStartTime = 0;
   let cancelCurrentRecord = false;
 
+  // 음성 목록 사전 로드
+  if (window.speechSynthesis) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  }
+
+  // 모델 설정 불러오기
   const modelSelect = document.getElementById("model-select");
   const savedModel = localStorage.getItem("gemini_model");
   if (savedModel === "gemini-3.5-flash-lite" || savedModel === "gemini-3.8-flash") {
@@ -226,6 +404,40 @@
   }
   function changeModel() { localStorage.setItem("gemini_model", modelSelect.value); }
 
+  // 입력 모드 UI 반영
+  function renderInputMode() {
+    const modeBtn = document.getElementById("mode-btn");
+    const micBtn = document.getElementById("mic-btn");
+    if (inputMode === "auto") {
+      modeBtn.textContent = "🤖 자동";
+      modeBtn.className = "icon-btn active";
+      if (!isRecording) micBtn.textContent = "🎤 눌러서 말하기 (자동 전송)";
+    } else {
+      modeBtn.textContent = "👆 수동(탭)";
+      modeBtn.className = "icon-btn manual-mode";
+      if (!isRecording) micBtn.textContent = "🎤 탭해서 말하기";
+    }
+  }
+  renderInputMode();
+
+  function toggleInputMode() {
+    if (isRecording) stopRecording(true);
+    inputMode = inputMode === "manual" ? "auto" : "manual";
+    localStorage.setItem("gemini_input_mode", inputMode);
+    renderInputMode();
+    showToast(inputMode === "auto" ? "🤖 자동 모드 (2.6초 침묵 시 전송)" : "👆 수동 모드 (탭해서 시작 · 탭해서 전송)");
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.style.display = "none"; }, 2400);
+  }
+
+  // 마이크 목록 불러오기
   const micSelect = document.getElementById("mic-select");
   function changeMic() { localStorage.setItem("gemini_mic_id", micSelect.value); }
 
@@ -247,12 +459,11 @@
         const opt = document.createElement("option");
         opt.value = d.deviceId;
         const label = d.label || `마이크 ${idx + 1}`;
-        opt.textContent = label.toLowerCase().includes("bluetooth") || label.toLowerCase().includes("buds") || label.toLowerCase().includes("headset")
-          ? `🎧 ${label}` : `🎙️ ${label}`;
+        opt.textContent = /bluetooth|buds|headset|airpods/i.test(label) ? `🎧 ${label}` : `🎙️ ${label}`;
         if (d.deviceId === savedMic) opt.selected = true;
         micSelect.appendChild(opt);
       });
-      if (askPermission) alert(`마이크 ${audioInputs.length}개를 불러왔습니다. 목록에서 블루투스/버즈를 선택하세요.`);
+      if (askPermission) showToast(`마이크 ${audioInputs.length}개 불러옴 (목록에서 버즈 선택)`);
     } catch (err) {
       if (askPermission) alert("마이크 권한을 허용해 주세요: " + err.message);
     }
@@ -278,7 +489,8 @@
     isRecording = false;
     const btn = document.getElementById("mic-btn");
     btn.classList.remove("recording", "speaking");
-    btn.textContent = "🎤 눌러서 말하기 (한/영 자동)";
+    document.getElementById("cancel-rec-btn").style.display = "none";
+    renderInputMode();
   }
 
   async function startRecording() {
@@ -289,8 +501,8 @@
     const selectedMic = micSelect.value;
     const constraints = {
       audio: selectedMic
-        ? { deviceId: { exact: selectedMic }, echoCancellation: true, noiseSuppression: true }
-        : { echoCancellation: true, noiseSuppression: true }
+        ? { deviceId: { exact: selectedMic }, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        : { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
     };
 
     try {
@@ -311,9 +523,17 @@
     isRecording = true;
 
     const btn = document.getElementById("mic-btn");
+    const cancelBtn = document.getElementById("cancel-rec-btn");
+    cancelBtn.style.display = "inline-block";
     btn.classList.add("recording");
-    btn.textContent = "🔴 듣는 중... (말씀하세요 / 탭하면 전송)";
-    updatePocketStatus("🔴 듣는 중... 말씀하세요");
+
+    if (inputMode === "manual") {
+      btn.textContent = "⏹️ 말하기 완료 (탭해서 전송)";
+      updatePocketStatus("🔴 녹음 중... 완료 후 탭");
+    } else {
+      btn.textContent = "🔴 듣는 중... (말씀하세요 / 탭하면 즉시 전송)";
+      updatePocketStatus("🔴 듣는 중... 말씀하세요");
+    }
 
     mediaRecorder.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) audioChunks.push(e.data);
@@ -325,7 +545,12 @@
       const blob = new Blob(audioChunks, { type: rawMime });
       cleanupAudio();
 
-      if (cancelCurrentRecord || blob.size < 1000 || durationSec < 0.4) {
+      if (cancelCurrentRecord) {
+        showToast("녹음이 취소되었습니다");
+        updatePocketStatus("🎧 주머니 모드 대기 중");
+        return;
+      }
+      if (blob.size < 1000 || durationSec < 0.4) {
         updatePocketStatus("🎧 주머니 모드 대기 중");
         return;
       }
@@ -334,48 +559,63 @@
 
     mediaRecorder.start();
 
-    try {
-      audioContext = new (window.AudioContext || window.webkitAudioContext)();
-      const source = audioContext.createMediaStreamSource(audioStream);
-      const analyser = audioContext.createAnalyser();
-      analyser.fftSize = 512;
-      source.connect(analyser);
-      const dataArray = new Uint8Array(analyser.fftSize);
+    // 자동 모드일 때만 VAD(저주파 소음 필터 + 0.35초 지속 발화 확인 + 2.6초 침묵 전송) 동작
+    if (inputMode === "auto") {
+      try {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioContext.createMediaStreamSource(audioStream);
+        const highpass = audioContext.createBiquadFilter();
+        highpass.type = "highpass";
+        highpass.frequency.value = 300; // 바람·차량 등 저주파 소음 감쇄
 
-      let hasSpoken = false;
-      let silenceStart = null;
-      const startTime = Date.now();
+        const analyser = audioContext.createAnalyser();
+        analyser.fftSize = 512;
+        source.connect(highpass);
+        highpass.connect(analyser);
+        const dataArray = new Uint8Array(analyser.fftSize);
 
-      vadTimer = setInterval(() => {
-        if (!isRecording) return;
-        analyser.getByteTimeDomainData(dataArray);
-        let sum = 0;
-        for (let i = 0; i < dataArray.length; i++) {
-          const v = (dataArray[i] - 128) / 128;
-          sum += v * v;
-        }
-        const rms = Math.sqrt(sum / dataArray.length);
-        const now = Date.now();
+        let hasSpoken = false;
+        let speechHoldMs = 0;
+        let silenceStart = null;
+        const startTime = Date.now();
+        const VOICE_THRESHOLD = 0.032;
+        const SPEECH_CONFIRM_MS = 350;
+        const SILENCE_SEND_MS = 2600;
+        const NO_SPEECH_TIMEOUT_MS = 9000;
 
-        if (rms > 0.025) {
-          if (!hasSpoken) {
-            hasSpoken = true;
-            btn.classList.remove("recording");
-            btn.classList.add("speaking");
-            btn.textContent = "🟢 음성 인식 중... (끝나면 자동 전송)";
-            updatePocketStatus("🟢 음성 감지됨...");
+        vadTimer = setInterval(() => {
+          if (!isRecording) return;
+          analyser.getByteTimeDomainData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) {
+            const v = (dataArray[i] - 128) / 128;
+            sum += v * v;
           }
-          silenceStart = null;
-        } else {
-          if (hasSpoken) {
-            if (!silenceStart) silenceStart = now;
-            if (now - silenceStart > 1800) stopRecording(false);
-          } else if (now - startTime > 7000) {
-            stopRecording(true);
+          const rms = Math.sqrt(sum / dataArray.length);
+          const now = Date.now();
+
+          if (rms > VOICE_THRESHOLD) {
+            speechHoldMs += 100;
+            if (!hasSpoken && speechHoldMs >= SPEECH_CONFIRM_MS) {
+              hasSpoken = true;
+              btn.classList.remove("recording");
+              btn.classList.add("speaking");
+              btn.textContent = "🟢 음성 인식 중... (끝나면 자동 전송)";
+              updatePocketStatus("🟢 음성 감지됨...");
+            }
+            silenceStart = null;
+          } else {
+            if (!hasSpoken) {
+              speechHoldMs = Math.max(0, speechHoldMs - 100);
+              if (now - startTime > NO_SPEECH_TIMEOUT_MS) stopRecording(true);
+            } else {
+              if (!silenceStart) silenceStart = now;
+              if (now - silenceStart > SILENCE_SEND_MS) stopRecording(false);
+            }
           }
-        }
-      }, 100);
-    } catch (e) {}
+        }, 100);
+      } catch (e) {}
+    }
   }
 
   function stopRecording(cancel = false) {
@@ -398,13 +638,90 @@
     });
   }
 
-  function toggleAutoListen() {
-    autoListen = !autoListen;
-    const btn = document.getElementById("auto-btn");
-    btn.textContent = autoListen ? "🔄 연속 ON" : "🔄 연속 OFF";
-    btn.classList.toggle("active", autoListen);
+  // ===== 랜덤 3지선다 시나리오 로직 =====
+  function pickThreeRandomScenarios() {
+    if (SCENARIOS.length - usedScenarioIndices.size < 3) {
+      usedScenarioIndices.clear();
+    }
+    const available = SCENARIOS.map((s, i) => ({ ...s, idx: i })).filter(s => !usedScenarioIndices.has(s.idx));
+    // 셔플
+    for (let i = available.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [available[i], available[j]] = [available[j], available[i]];
+    }
+    // 가급적 서로 다른 장소/분야 3개 선택
+    const picked = [];
+    const usedCats = new Set();
+    for (const item of available) {
+      if (picked.length === 3) break;
+      if (!usedCats.has(item.cat)) {
+        picked.push(item);
+        usedCats.add(item.cat);
+      }
+    }
+    for (const item of available) {
+      if (picked.length === 3) break;
+      if (!picked.includes(item)) picked.push(item);
+    }
+    picked.forEach(p => usedScenarioIndices.add(p.idx));
+    return picked;
   }
 
+  function startScenarioSelection(force = false) {
+    if (!force && chatHistory.length > 0) {
+      if (!confirm("현재 대화를 종료하고 새 랜덤 상황 3개를 뽑을까요?")) return;
+    }
+    stopSpeaking();
+    stopRecording(true);
+    chatHistory = [];
+    consecutiveNoiseCount = 0;
+    pendingScenarios = pickThreeRandomScenarios();
+
+    const text = `오늘의 랜덤 상황 (번호를 말하거나 눌러주세요)\n\n` +
+      pendingScenarios.map((s, i) => `${i + 1}. [${s.cat}] ${s.desc}`).join("\n");
+
+    const box = document.getElementById("chat-box");
+    const div = document.createElement("div");
+    div.className = "msg model";
+    div.textContent = text;
+
+    const actions = document.createElement("div");
+    actions.className = "msg-actions";
+    pendingScenarios.forEach((_, idx) => {
+      const b = document.createElement("button");
+      b.className = "mini-btn primary";
+      b.textContent = `${idx + 1}번 시작`;
+      b.onclick = () => selectScenarioByIndex(idx);
+      actions.appendChild(b);
+    });
+    const reroll = document.createElement("button");
+    reroll.className = "mini-btn";
+    reroll.textContent = "🎲 다시 뽑기";
+    reroll.onclick = () => startScenarioSelection(true);
+    actions.appendChild(reroll);
+
+    div.appendChild(actions);
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+
+    if (ttsEnabled) {
+      const spoken = pendingScenarios.map((s, i) => `${i + 1}번, ${s.cat}, ${s.desc}`).join(". ") + ". 몇 번으로 시작할까요?";
+      speakSegments([{ lang: "ko-KR", text: spoken }], inputMode === "auto", 120);
+    } else if (inputMode === "auto") {
+      startRecording();
+    }
+  }
+
+  function selectScenarioByIndex(idx) {
+    if (!pendingScenarios[idx]) return;
+    const chosen = pendingScenarios[idx];
+    pendingScenarios = [];
+    const prompt = `선택한 상황: [${chosen.cat}] ${chosen.desc}\n한국어 인사나 추가 설명 없이, 바로 이 상황의 상대방 역할을 맡아 영어로 1~2문장의 자연스러운 첫마디를 건네며 역할극을 시작하세요.`;
+    const display = `${idx + 1}번 선택: [${chosen.cat}] ${chosen.desc}`;
+    callGemini({ role: "user", parts: [{ text: prompt }] }, display, false);
+  }
+
+  // ===== 한/영 분리 TTS 엔진 =====
   function toggleTTS() {
     ttsEnabled = !ttsEnabled;
     const btn = document.getElementById("tts-btn");
@@ -415,28 +732,145 @@
 
   function stopSpeaking() {
     manualStopTTS = true;
+    speechSessionId++;
+    if (speechPauseTimer) { clearTimeout(speechPauseTimer); speechPauseTimer = null; }
     if (window.speechSynthesis) window.speechSynthesis.cancel();
   }
 
-  function speakText(text, autoNext = false) {
-    if (!window.speechSynthesis) return;
-    manualStopTTS = false;
-    window.speechSynthesis.cancel();
-    const cleanText = text.replace(/[*#_`]/g, "");
-    const utter = new SpeechSynthesisUtterance(cleanText);
-    const hasKorean = /[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(cleanText);
-    utter.lang = hasKorean ? "ko-KR" : "en-US";
-    utter.rate = hasKorean ? 1.05 : 0.95;
-
-    utter.onstart = () => updatePocketStatus("🔊 튜터가 말하는 중...");
-    utter.onend = () => {
-      if (!manualStopTTS && autoNext && autoListen) {
-        setTimeout(() => startRecording(), 450);
-      }
-    };
-    window.speechSynthesis.speak(utter);
+  function getBestVoice(langCode) {
+    if (!window.speechSynthesis) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || !voices.length) return null;
+    const prefix = langCode.toLowerCase().slice(0, 2);
+    const exact = voices.filter(v => v.lang.toLowerCase().replace("_", "-") === langCode.toLowerCase());
+    const preferred = exact.find(v => /google/i.test(v.name)) || exact[0];
+    if (preferred) return preferred;
+    const broad = voices.filter(v => v.lang.toLowerCase().startsWith(prefix));
+    return broad.find(v => /google/i.test(v.name)) || broad[0] || null;
   }
 
+  function splitMixedText(text) {
+    const cleaned = text
+      .replace(/[*#_`~]/g, "")
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
+      .replace(/\[([^\]]+)\]/g, "$1")
+      .trim();
+    if (!cleaned) return [];
+
+    if (!/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(cleaned)) {
+      return [{ lang: "en-US", text: cleaned }];
+    }
+    if (!/[A-Za-z]/.test(cleaned)) {
+      return [{ lang: "ko-KR", text: cleaned }];
+    }
+
+    const segments = [];
+    const lines = cleaned.split(/\n+/).map(l => l.trim()).filter(Boolean);
+    const enRegex = /([A-Za-z][A-Za-z0-9\s'".,!?;:\-\/()]*[A-Za-z][.!?]?|[A-Za-z]{2,}[.!?]?)/g;
+
+    for (const line of lines) {
+      let lastIdx = 0;
+      let match;
+      enRegex.lastIndex = 0;
+      while ((match = enRegex.exec(line)) !== null) {
+        const before = line.slice(lastIdx, match.index).replace(/^[\s()]+|[\s()]+$/g, "").trim();
+        if (before && /[가-힣0-9]/.test(before)) {
+          segments.push({ lang: "ko-KR", text: before });
+        }
+        const enPart = match[0].replace(/^[\s()]+|[\s()]+$/g, "").trim();
+        if (enPart && /[A-Za-z]/.test(enPart)) {
+          segments.push({ lang: "en-US", text: enPart });
+        }
+        lastIdx = enRegex.lastIndex;
+      }
+      const rest = line.slice(lastIdx).replace(/^[\s()]+|[\s()]+$/g, "").trim();
+      if (rest && /[가-힣0-9]/.test(rest)) {
+        segments.push({ lang: "ko-KR", text: rest });
+      }
+    }
+
+    const merged = [];
+    for (const seg of segments) {
+      const prev = merged[merged.length - 1];
+      if (prev && prev.lang === seg.lang) {
+        prev.text += ". " + seg.text;
+      } else {
+        merged.push({ ...seg });
+      }
+    }
+    return merged;
+  }
+
+  function extractCorrectedEnglish(text) {
+    const lines = text.split("\n").map(l => l.replace(/[*#_`]/g, "").trim());
+    const results = [];
+    let inKeyExpr = false;
+
+    for (const line of lines) {
+      if (line.includes("오늘의 핵심 표현")) { inKeyExpr = true; continue; }
+      if (/^\[.*\]$/.test(line) && !line.includes("오늘의 핵심 표현")) inKeyExpr = false;
+
+      if (line.includes("자연스러운 표현")) {
+        const afterColon = line.split(/[:：]/).slice(1).join(":").trim();
+        const enMatch = afterColon.match(/[A-Za-z][A-Za-z0-9\s'",!?;:\-]*[A-Za-z.!?]/);
+        if (enMatch) results.push(enMatch[0].trim());
+      } else if (inKeyExpr && /[A-Za-z]{2,}/.test(line)) {
+        const beforeDash = line.split(/[-–—:：]/)[0].replace(/^[\d.)\s•]+/, "").trim();
+        const enMatch = beforeDash.match(/[A-Za-z][A-Za-z0-9\s'",!?;:\-]*[A-Za-z.!?]/);
+        if (enMatch) results.push(enMatch[0].trim());
+      }
+    }
+    return [...new Set(results)].map(s => ({ lang: "en-US", text: s }));
+  }
+
+  function speakSegments(segments, autoNext = false, pauseMs = 120) {
+    if (!window.speechSynthesis || !segments.length) return;
+    stopSpeaking();
+    manualStopTTS = false;
+    const mySession = speechSessionId;
+    let idx = 0;
+
+    updatePocketStatus("🔊 튜터가 말하는 중...");
+
+    function playNext() {
+      if (mySession !== speechSessionId || manualStopTTS) return;
+      if (idx >= segments.length) {
+        updatePocketStatus("🎧 주머니 모드 대기 중");
+        if (autoNext && inputMode === "auto") {
+          speechPauseTimer = setTimeout(() => {
+            if (mySession === speechSessionId && !manualStopTTS) startRecording();
+          }, 450);
+        }
+        return;
+      }
+
+      const seg = segments[idx++];
+      const utter = new SpeechSynthesisUtterance(seg.text);
+      utter.lang = seg.lang;
+      const voice = getBestVoice(seg.lang);
+      if (voice) utter.voice = voice;
+      utter.rate = seg.lang === "ko-KR" ? 1.05 : 0.94;
+
+      utter.onend = () => {
+        if (mySession !== speechSessionId || manualStopTTS) return;
+        speechPauseTimer = setTimeout(playNext, pauseMs);
+      };
+      utter.onerror = () => {
+        if (mySession !== speechSessionId || manualStopTTS) return;
+        speechPauseTimer = setTimeout(playNext, 100);
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    playNext();
+  }
+
+  function speakText(text, autoNext = false) {
+    const segs = splitMixedText(text);
+    speakSegments(segs, autoNext, 120);
+  }
+
+  // ===== 주머니 모드 =====
   async function requestWakeLock() {
     if ("wakeLock" in navigator) {
       try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {}
@@ -455,7 +889,13 @@
     }
     lastPocketTap = now;
   }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && document.getElementById("pocket-overlay").style.display === "flex") {
+      requestWakeLock();
+    }
+  });
 
+  // ===== 채팅 UI & Gemini 호출 =====
   function appendMessage(role, text) {
     const box = document.getElementById("chat-box");
     const div = document.createElement("div");
@@ -470,6 +910,16 @@
       playBtn.className = "mini-btn";
       playBtn.textContent = "🔊 다시 듣기";
       playBtn.onclick = () => speakText(text, false);
+      actions.appendChild(playBtn);
+
+      const correctedEn = extractCorrectedEnglish(text);
+      if (correctedEn.length > 0) {
+        const enOnlyBtn = document.createElement("button");
+        enOnlyBtn.className = "mini-btn accent";
+        enOnlyBtn.textContent = "🇺🇸 교정 영어만 듣기";
+        enOnlyBtn.onclick = () => speakSegments(correctedEn, false, 650);
+        actions.appendChild(enOnlyBtn);
+      }
 
       const copyBtn = document.createElement("button");
       copyBtn.className = "mini-btn";
@@ -479,8 +929,6 @@
         copyBtn.textContent = "✅ 복사됨";
         setTimeout(() => copyBtn.textContent = "📋 복사", 1500);
       };
-
-      actions.appendChild(playBtn);
       actions.appendChild(copyBtn);
       div.appendChild(actions);
     }
@@ -499,16 +947,32 @@
   }
 
   async function sendTextMessage(text) {
-    await callGemini({ role: "user", parts: [{ text }] }, text, false);
+    // 3지선다 대기 중 '1', '2', '3'을 직접 입력한 경우 처리
+    if (pendingScenarios.length === 3 && /^[1-3]번?$/.test(text.trim())) {
+      return selectScenarioByIndex(parseInt(text.trim(), 10) - 1);
+    }
+    let finalPrompt = text;
+    if (pendingScenarios.length === 3) {
+      const listStr = pendingScenarios.map((s, i) => `${i + 1}. [${s.cat}] ${s.desc}`).join("\n");
+      finalPrompt = `제시된 상황:\n${listStr}\n\n사용자 선택/입력: ${text}\n한국어 인사 없이 선택한 상황으로 바로 영어 역할극 첫마디(1~2문장)를 시작하세요.`;
+    }
+    await callGemini({ role: "user", parts: [{ text: finalPrompt }] }, text, false);
   }
 
   async function sendAudioMessage(blob, mimeType, durationSec) {
     const base64 = await blobToBase64(blob);
+    let instruction = "사용자가 음성으로 말했습니다. 주변 소음뿐이라면 오직 [NOISE]만 출력하세요. 실제 말소리가 있다면 반드시 아래 두 태그 형식으로만 응답하세요.\n[USER] 사용자가 실제로 말한 정확한 원문 (교정 없이 그대로 받아쓰기)\n[REPLY] 튜터의 답변";
+
+    if (pendingScenarios.length === 3) {
+      const listStr = pendingScenarios.map((s, i) => `${i + 1}. [${s.cat}] ${s.desc}`).join("\n");
+      instruction = `방금 사용자에게 제시된 3가지 상황:\n${listStr}\n\n사용자가 음성으로 번호나 원하는 상황을 말했습니다. 주변 소음뿐이라면 오직 [NOISE]만 출력하세요. 실제 말소리가 있다면 아래 두 태그 형식으로 응답하고, [REPLY]에서는 한국어 인사 없이 바로 선택한 상황의 영어 역할극 첫마디(1~2문장)를 시작하세요.\n[USER] 사용자가 실제로 말한 원문\n[REPLY] 영어 역할극 첫마디`;
+    }
+
     const userContent = {
       role: "user",
       parts: [
         { inline_data: { mime_type: mimeType, data: base64 } },
-        { text: "사용자가 음성으로 말했습니다. 반드시 아래 두 태그 형식으로만 응답하세요.\n[USER] 사용자가 실제로 말한 정확한 원문 (틀린 문법도 수정하지 말고 그대로 받아쓰기)\n[REPLY] 튜터의 답변" }
+        { text: instruction }
       ]
     };
     await callGemini(userContent, `🎤 음성 받아적는 중... (${durationSec}초)`, true);
@@ -555,6 +1019,21 @@
       }
 
       const rawReply = data.candidates[0].content.parts[0].text;
+
+      // 주변 소음만 녹음된 경우 조용히 무시
+      if (isAudio && rawReply.trim().includes("[NOISE]") && !rawReply.includes("[REPLY]")) {
+        userBubble.remove();
+        chatHistory.pop();
+        consecutiveNoiseCount++;
+        showToast("💨 주변 소음으로 감지되어 무시했습니다");
+        updatePocketStatus("💨 소음 무시됨");
+        if (inputMode === "auto" && consecutiveNoiseCount < 2) {
+          setTimeout(() => startRecording(), 600);
+        }
+        return;
+      }
+
+      consecutiveNoiseCount = 0;
       let reply = rawReply;
 
       if (isAudio) {
@@ -563,20 +1042,25 @@
           const transcript = match[1].trim();
           reply = match[2].trim();
           userBubble.textContent = transcript;
-          // 무거운 오디오 데이터를 텍스트 기록으로 치환 (토큰·속도 절약)
-          chatHistory[chatHistory.length - 1] = { role: "user", parts: [{ text: transcript }] };
+          // 무거운 오디오 대신 텍스트로 히스토리 경량화
+          const histText = pendingScenarios.length === 3
+            ? `선택된 상황: ${transcript} (제시된 목록: ${pendingScenarios.map((s,i)=>`${i+1}.${s.desc}`).join(" / ")})`
+            : transcript;
+          chatHistory[chatHistory.length - 1] = { role: "user", parts: [{ text: histText }] };
         } else {
           userBubble.textContent = displayLabel.replace("받아적는 중...", "전송 완료");
         }
       }
 
+      pendingScenarios = [];
       chatHistory.push({ role: "model", parts: [{ text: reply }] });
       appendMessage("model", reply);
 
-      const isReport = reply.includes("[문장별 교정]") || reply.length > 600;
-      if (ttsEnabled && !isReport) {
-        speakText(reply, true);
-      } else if (autoListen && !isReport) {
+      const isReport = reply.includes("[문장별 교정]") || reply.includes("[오늘의 핵심 표현]");
+      if (ttsEnabled) {
+        // 교정 리포트도 한/영 분리 음성으로 자연스럽게 읽되, 끝난 뒤 마이크는 자동 켜지 않음
+        speakText(reply, !isReport && inputMode === "auto");
+      } else if (!isReport && inputMode === "auto") {
         startRecording();
       }
     } catch (err) {
@@ -591,8 +1075,10 @@
     stopSpeaking();
     stopRecording(true);
     chatHistory = [];
+    pendingScenarios = [];
+    consecutiveNoiseCount = 0;
     document.getElementById("chat-box").innerHTML =
-      '<div class="msg model">대화가 초기화되었습니다. [🚀 회화 시작] 버튼을 눌러 새로 시작하세요.</div>';
+      '<div class="msg model">초기화되었습니다. [🚀 회화 시작]을 눌러 랜덤 상황 3개를 뽑아보세요.</div>';
   }
 
   function openSettings() {
